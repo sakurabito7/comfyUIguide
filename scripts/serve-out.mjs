@@ -24,16 +24,6 @@ function resolveFile(urlPath) {
   const base = path.join(ROOT, clean);
   if (!base.startsWith(ROOT)) return null;
   const candidates = [base, `${base}.html`, path.join(base, 'index.html')];
-  // ページ遷移時の部分データ: /types/__next.types.__PAGE__.txt は
-  // out/types/__next.types/__PAGE__.txt に書き出されている（2 つ目以降の . がフォルダの区切り）
-  const name = path.basename(base);
-  if (name.startsWith('__next.') && name.endsWith('.txt')) {
-    const parts = name.slice(0, -'.txt'.length).split('.');
-    if (parts.length > 2) {
-      const nested = `${parts[0]}.${parts[1]}/${parts.slice(2).join('/')}.txt`;
-      candidates.push(path.join(path.dirname(base), nested));
-    }
-  }
   return candidates.find((file) => fs.existsSync(file) && fs.statSync(file).isFile()) ?? null;
 }
 

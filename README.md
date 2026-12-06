@@ -30,10 +30,18 @@ npm run dev      # http://localhost:3000
 
 ビルド済みの静的出力を確かめるときは `npm run build` のあと `npm start`（`out/` を http://127.0.0.1:4321/ で配信）。
 
-`out/` を別のサーバーに置くときの注意：ページ遷移のとき、ブラウザは `/types/__next.types.__PAGE__.txt` のような名前で
-部分データを取りに来ますが、ファイルは `out/types/__next.types/__PAGE__.txt` に書き出されています。
-この対応ができないサーバーでは遷移のたびに 404 が出て、遷移先の本文が表示されないことがあります（E2E で確認済み）
-（`scripts/serve-out.mjs` はこの対応をしています）。
+## 公開
+
+```bash
+npm run deploy   # ビルドして out/ を Cloudflare Pages（プロジェクト comfyui-guide）にアップロード
+```
+
+初回は `npx wrangler login` で Cloudflare にログインしておきます。
+
+ページ遷移のとき、ブラウザは `/types/__next.types.__PAGE__.txt` のような名前で部分データを取りに来ますが、
+Next.js はこれを `out/types/__next.types/__PAGE__.txt` に書き出します。
+そのままでは静的ホスティングで 404 になり、遷移先の本文が表示されないことがあるため、
+ビルド後（postbuild）に `scripts/flatten-segments.mjs` が同じ中身を点区切りの名前でも置きます。
 
 ## ビルドとテスト
 

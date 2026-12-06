@@ -10,13 +10,15 @@
     "validate": "vitest run tests/content.test.ts",
     "prebuild": "npm run extract-nodes && npm run check-diagrams && npm run validate",
     "build": "next build",
+    "postbuild": "node scripts/flatten-segments.mjs",
     "start": "node scripts/serve-out.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "predev": "npm run extract-nodes",
     "test:e2e": "playwright test",
     "test:all": "vitest run && playwright test",
-    "check-diagrams": "node scripts/check-diagrams.mjs"
+    "check-diagrams": "node scripts/check-diagrams.mjs",
+    "deploy": "npm run build && wrangler pages deploy out --project-name comfyui-guide --branch main"
   },
   "dependencies": {
     "github-slugger": "^2.0.0",
@@ -43,7 +45,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "typescript": "^5.9.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.1",
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "katex": "$katex"
