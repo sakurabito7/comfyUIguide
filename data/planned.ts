@@ -28,6 +28,8 @@ export const PLANNED_TOPICS: PlannedTopic[] = [
   { slug: 'output-nodes', title: '出力ノード', category: 'engine', section: 'execution' },
   { slug: 'workflow-files', title: 'ワークフローの保存形式', category: 'engine', section: 'files' },
   { slug: 'model-folders', title: 'モデルファイルの置き場所', category: 'engine', section: 'files' },
+  { slug: 'download-from-civitai', title: 'Civitai からモデルと LoRA を入れる', category: 'engine', section: 'files' },
+  { slug: 'download-from-huggingface', title: 'Hugging Face からモデルを入れる', category: 'engine', section: 'files' },
   { slug: 'custom-nodes', title: 'カスタムノードと ComfyUI-Manager', category: 'engine', section: 'files' },
   { slug: 'organizing-graphs', title: 'グループ・Reroute・サブグラフ', category: 'engine', section: 'graph' },
   // 基本ワークフロー

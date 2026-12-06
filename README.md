@@ -13,7 +13,7 @@ ComfyUI を使う人向けに、ノードの組み合わせを**図・データ�
 |---|---|
 | `/` | 全体の地図（図）と、KSampler に集まる 3 つの入力 |
 | `/basics` | 基本ワークフロー（txt2img）の図と記事 7 本 |
-| `/engine` | ComfyUI の仕組み（グラフ・キュー・キャッシュ・ファイル）の図と記事 10 本 |
+| `/engine` | ComfyUI の仕組み（グラフ・キュー・キャッシュ・ファイル）の図と記事 12 本（Civitai・Hugging Face からモデルを入れる手順を含む） |
 | `/sampling` | KSampler の中身の図と記事 7 本 |
 | `/recipes` | 応用の地図（LoRA・ControlNet・img2img・インペイントなど）の図と記事 8 本 |
 | `/types` | データ型（ソケットの色）の一覧と、各型を作る記事・使う記事 |

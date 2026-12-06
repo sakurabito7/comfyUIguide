@@ -1,0 +1,229 @@
+---
+title: Civitai からモデルと LoRA を入れる
+englishTitle: Downloading from Civitai
+slug: download-from-civitai
+category: engine
+section: files
+kind: concept
+level: 1
+order: 92
+estimatedMinutes: 10
+summary: Civitai は、利用者が作ったチェックポイントや LoRA が集まるサイトです。種類とベースモデルで絞り込んで探し、ダウンロードしたファイルを models の決まったフォルダに置けば、ComfyUI のローダーで選べるようになります。
+prerequisites:
+  - model-folders
+related:
+  - download-from-huggingface
+  - lora
+  - model-families
+diagramNode: null
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - Civitai
+  - シビタイ
+  - モデルのダウンロード
+  - LoRA のダウンロード
+  - チェックポイントの入れ方
+  - API key
+tags:
+  - ファイル
+  - 手順
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするのか
+
+[Civitai](https://civitai.com/) は、利用者が作ったモデルを公開・共有するサイトです。
+画風やキャラクターに特化したチェックポイントや LoRA が多く集まっています。
+ComfyUI に入れる手順は、どのモデルでも同じ 4 段階です。
+
+1. **探す**：種類（チェックポイントか LoRA か）と、ベースモデル（SD1.5・SDXL・Flux など）で絞り込む
+2. **選ぶ**：モデルのページで版（バージョン）を選び、ベースモデル・ファイル形式・ライセンスを確かめる
+3. **ダウンロードする**：`.safetensors` のファイルを保存する
+4. **置く**：種類に合った `models` の下のフォルダに置き、ComfyUI の画面を再読み込みする
+
+| Civitai での種類 | 置くフォルダ | 読み込むノード |
+|---|---|---|
+| Checkpoint | `models/checkpoints` | Load Checkpoint |
+| LoRA（LyCORIS・LoCon・DoRA なども） | `models/loras` | Load LoRA (Model and CLIP) |
+| Embedding（Textual Inversion） | `models/embeddings` | プロンプトの中で名前を書く |
+| VAE | `models/vae` | Load VAE |
+| Upscaler | `models/upscale_models` | Load Upscale Model |
+| ControlNet | `models/controlnet` | Load ControlNet Model |
+
+フォルダの考え方は [モデルファイルの置き場所](/topics/model-folders) で説明しています。
+
+## いちばん大事な確認：ベースモデル
+
+Civitai のモデルには、それぞれ**ベースモデル**（何を元に作ったか）が書いてあります。
+SD 1.5・SDXL 1.0・Pony・Illustrious・Flux.1 D などです。
+
+LoRA は、同じベースモデルのチェックポイントと組み合わせたときだけ正しく効きます。
+SDXL 用の LoRA を SD1.5 のチェックポイントに重ねても、効かないか、絵が崩れます。
+Pony や Illustrious は SDXL から派生した系統で、SDXL の仲間どうしでもうまく合わないことがあります。
+**チェックポイントと LoRA のベースモデルをそろえる**、と覚えてください。
+系統の違いは [モデル系統ごとの違い](/topics/model-families) にまとめています。
+
+</Level>
+
+<Level n={2}>
+
+## 手順を詳しく
+
+### 1. 探す
+
+Civitai の検索やモデル一覧では、**種類**と**ベースモデル**で絞り込めます。
+先にベースモデルを決めておくと（たとえば「SDXL で描く」）、合わない LoRA を拾わずに済みます。
+
+### 2. モデルのページで確かめること
+
+モデルのページには、版（バージョン）ごとに次のような情報が並んでいます。
+画面の配置や表示名は変わることがあるので、項目の意味で探してください。
+
+| 確かめること | 理由 |
+|---|---|
+| ベースモデル | チェックポイントと LoRA の系統をそろえるため |
+| ファイル形式 | `.safetensors`（SafeTensor）を選ぶ。古い形式は安全上の理由で避ける |
+| トリガーワード | LoRA の多くは、学習のときに使った語をプロンプトに入れないと効きが弱い |
+| 作者の推奨設定 | LoRA の強さ、sampler、cfg などの目安が説明文に書かれていることが多い |
+| ライセンス・利用条件 | 商用利用や、改変して再配布してよいかがモデルごとに違う |
+
+1 つのモデルに版が複数あることがよくあります。
+版によってベースモデルが違う場合もある（SDXL 版と Flux 版など）ので、ダウンロードする版で確かめます。
+
+### 3. ダウンロードする
+
+ダウンロードボタンから保存します。
+ファイルによっては、**Civitai へのログイン**が必要です（作者が選べます）。
+有料の先行公開（Early Access）になっている版は、期間が過ぎるまで自由にはダウンロードできません。
+
+### 4. 置いて、選ぶ
+
+保存したファイルを、種類に合ったフォルダへ移します。
+
+```text
+ComfyUI/
+└── models/
+    ├── checkpoints/
+    │   └── sdxl/
+    │       └── my_checkpoint.safetensors   ← Checkpoint
+    ├── loras/
+    │   └── sdxl/
+    │       └── my_style_lora.safetensors   ← LoRA
+    └── embeddings/
+        └── my_negative.safetensors         ← Embedding
+```
+
+ベースモデルごとにサブフォルダ（`sd15`・`sdxl`・`flux` など）を作っておくと、組み合わせの間違いを防げます。
+置いたら ComfyUI の画面を再読み込みし、ローダーの選択肢から選びます。
+LoRA の使い方は [LoRA](/topics/lora) を見てください。
+
+### Embedding の使い方
+
+Embedding（Textual Inversion）はノードで読み込むのではなく、プロンプトの中に `embedding:名前` と書いて使います。
+たとえば `models/embeddings/my_negative.safetensors` なら、ネガティブプロンプトに `embedding:my_negative` と書きます。
+Embedding もベースモデルごとに作られているので、SD1.5 用のものは SDXL では使えません。
+
+## 注意すること
+
+- **`.safetensors` を選ぶ。** `.ckpt` や `.pt` は、読み込むときに中の Python コードが実行される可能性がある形式です
+- **大きさを確かめる。** SDXL のチェックポイントは 1 つ数 GB あります。LoRA は数十〜数百 MB が普通です
+- **Civitai のサイトの区分。** 2026 年に、全年齢向けの civitai.com と成人向けのサイトに分かれました。アカウントは共通です。国や地域によっては利用が制限されています
+- **ライセンスを守る。** 作った画像を仕事で使う場合は、チェックポイントと LoRA の両方の利用条件を確かめます
+
+<VersionNote>
+  <p>Civitai の画面（ボタンの名前や項目の位置）も変わることがあります。この記事は 2026 年 12 月時点の情報に基づいています。</p>
+</VersionNote>
+
+## よくある誤解
+
+<Misconception
+  wrong="人気の LoRA なら、どのチェックポイントに重ねても効く。"
+  right="LoRA は特定のベースモデルに合わせて作られています。モデルのページに書かれたベースモデルと、使うチェックポイントの系統をそろえてください。合っていないと、効かないか、絵が崩れます。"
+/>
+
+<Misconception
+  wrong="ダウンロードしたフォルダ（ダウンロードフォルダ）に置いたままでも、ComfyUI から選べる。"
+  right="ローダーは models の下の決まったフォルダしか見ません。種類に合ったフォルダへ移すか、extra_model_paths.yaml でその場所を登録してから再起動します。"
+/>
+
+<Misconception
+  wrong="LyCORIS や LoCon は LoRA とは別物なので、専用のノードが要る。"
+  right="ComfyUI では、LyCORIS・LoCon・LoHa・LoKr なども models/loras に置き、普通の Load LoRA (Model and CLIP) で読み込めます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API でダウンロードする
+
+ブラウザを使わずに、コマンドでダウンロードすることもできます。
+サーバーに ComfyUI を置いているときや、たくさんのファイルをまとめて入れるときに便利です。
+
+ダウンロードの URL は、**版の ID**（モデルの ID ではありません）を使った次の形です。
+版の ID は、版を選んだときのページの URL（`?modelVersionId=` の後ろの数字）などで確かめられます。
+
+```text
+https://civitai.com/api/download/models/{版の ID}
+```
+
+ログインが必要なファイルには、**API キー**を付けます。
+API キーは Civitai のアカウント設定の「API Keys」の欄で作ります。作ったときに一度しか表示されないので、控えておきます。
+API キーはパスワードと同じです。人に見せたり、ワークフローやスクリプトに書き込んで共有したりしないでください。
+
+```powershell
+# API キーを環境変数に入れておく（この PowerShell を閉じると消える）
+$env:CIVITAI_TOKEN = "（作った API キー）"
+
+# -L: 転送先へついていく / -O -J: サーバーが返す元のファイル名で保存
+curl.exe -L -O -J --output-dir "C:\ComfyUI\models\loras\sdxl" `
+  -H "Authorization: Bearer $env:CIVITAI_TOKEN" `
+  "https://civitai.com/api/download/models/123456"
+```
+
+Civitai の公式のコマンドラインツール（`civitai`）もあり、種類に合わせて ComfyUI のフォルダへ振り分ける機能があります。
+使い方は Civitai の開発者向けドキュメントで確かめてください。
+
+## 置いたファイルは、ワークフローでどう見えるか
+
+<ApiJson
+  points={[
+    'lora_name・ckpt_name には、models/loras や models/checkpoints からの相対パスが入ります。サブフォルダに置いたなら、その名前も付きます。',
+    'ファイル名を変えると、そのファイルを使っていたワークフローは「見つからない」になります。名前を変えたら、ローダーで選び直します。',
+    'トリガーワードは、ノードの設定ではなくプロンプト（CLIP Text Encode の text）に書きます。',
+  ]}
+>
+
+```json
+{
+  "4": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": { "ckpt_name": "sdxl/my_checkpoint.safetensors" }
+  },
+  "10": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "model": ["4", 0],
+      "clip": ["4", 1],
+      "lora_name": "sdxl/my_style_lora.safetensors",
+      "strength_model": 0.8,
+      "strength_clip": 0.8
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": { "clip": ["10", 1], "text": "（トリガーワード）, ..." }
+  }
+}
+```
+
+</ApiJson>
+
+</Level>

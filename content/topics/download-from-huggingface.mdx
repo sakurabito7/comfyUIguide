@@ -1,0 +1,240 @@
+---
+title: Hugging Face からモデルを入れる
+englishTitle: Downloading from Hugging Face
+slug: download-from-huggingface
+category: engine
+section: files
+kind: concept
+level: 2
+order: 94
+estimatedMinutes: 12
+summary: Hugging Face は、企業や研究者がモデルを公開するサイトです。Flux・Qwen-Image・Wan のような新しいモデルは、拡散モデル・テキストエンコーダー（LLM を含む）・VAE の部品に分かれて配られるので、ファイルごとに置くフォルダが違います。
+prerequisites:
+  - model-folders
+related:
+  - download-from-civitai
+  - model-families
+diagramNode: null
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - Hugging Face
+  - ハギングフェイス
+  - HF
+  - hf download
+  - モデルのダウンロード
+  - テキストエンコーダー
+  - LLM
+  - Comfy-Org
+tags:
+  - ファイル
+  - 手順
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするのか
+
+[Hugging Face](https://huggingface.co/) は、AI のモデルを公開・共有するサイトです。
+Stability AI や Black Forest Labs（Flux の開発元）などが、公式のモデルをここで配っています。
+ComfyUI の開発チームも **Comfy-Org** という名前で、ComfyUI でそのまま使える形に整えたファイルを公開しています。
+
+モデルは**リポジトリ**（ファイルをまとめた入れ物）ごとに公開されていて、
+リポジトリのページの「ファイル」の一覧から、必要なファイルだけをダウンロードします。
+
+1. **リポジトリを開く**：公式のリポジトリか、Comfy-Org のリポジトリを選ぶ
+2. **ファイルを選ぶ**：ファイルの一覧から、ComfyUI 用の `.safetensors` を選んでダウンロードする
+3. **置く**：ファイルの役割（チェックポイント・拡散モデル・テキストエンコーダー・VAE）に合ったフォルダに置く
+4. **選ぶ**：ComfyUI の画面を再読み込みして、役割に合ったローダーで選ぶ
+
+## 1 ファイルか、部品に分かれているか
+
+Hugging Face のモデルには、2 つの配り方があります。
+
+| 配り方 | 例 | 置くフォルダ | 読み込むノード |
+|---|---|---|---|
+| 1 ファイル（チェックポイント） | SDXL の `sd_xl_base_1.0.safetensors` | `models/checkpoints` | Load Checkpoint |
+| 部品に分かれている | Flux・Qwen-Image・Wan など | 部品ごとに別（下の表） | 部品ごとのローダー |
+
+新しいモデルほど、部品に分かれて配られます。部品の置き場所は次のとおりです。
+
+| 部品 | 置くフォルダ | 読み込むノード | 出てくる型 |
+|---|---|---|---|
+| 拡散モデル | `models/diffusion_models` | Load Diffusion Model | <Socket type="MODEL" /> |
+| テキストエンコーダー | `models/text_encoders` | Load CLIP・DualCLIPLoader など | <Socket type="CLIP" /> |
+| VAE | `models/vae` | Load VAE | <Socket type="VAE" /> |
+
+たとえば Flux.1 [schnell] なら、次の 4 つのファイルを集めます。
+
+| ファイル | リポジトリ | 置くフォルダ |
+|---|---|---|
+| `flux1-schnell.safetensors` | black-forest-labs/FLUX.1-schnell | `models/diffusion_models` |
+| `ae.safetensors` | black-forest-labs/FLUX.1-schnell | `models/vae` |
+| `clip_l.safetensors` | comfyanonymous/flux_text_encoders | `models/text_encoders` |
+| `t5xxl_fp8_e4m3fn.safetensors` | comfyanonymous/flux_text_encoders | `models/text_encoders` |
+
+## LLM はどこで使うのか
+
+ComfyUI で画像を作るとき、LLM（大規模言語モデル）は**テキストエンコーダー**として使われます。
+プロンプトを数値（<Socket type="CONDITIONING" />）にする部品です。
+SD1.5 や SDXL では CLIP という小さなモデルでしたが、新しいモデルでは LLM を使うものが増えています。
+
+| 画像モデル | テキストエンコーダー |
+|---|---|
+| Flux | CLIP-L と T5-XXL |
+| Qwen-Image | Qwen2.5-VL 7B（LLM） |
+| Wan（動画） | UMT5-XXL |
+
+どれも置き場所は `models/text_encoders` です。
+文章を生成するチャット用の LLM を ComfyUI に入れても、それだけでは画像作りには使えません。
+画像モデルが指定しているテキストエンコーダーを入れてください。
+
+</Level>
+
+<Level n={2}>
+
+## 手順を詳しく
+
+### 1. リポジトリを選ぶ
+
+ComfyUI で使うなら、まず **Comfy-Org のリポジトリ**があるかを探すのが近道です。
+`Comfy-Org/Qwen-Image_ComfyUI` のように、ComfyUI で読める形に整えたファイルが、部品ごとのフォルダに分かれて置かれています。
+
+```text
+Comfy-Org/Qwen-Image_ComfyUI
+└── split_files/
+    ├── diffusion_models/
+    │   └── qwen_image_fp8_e4m3fn.safetensors      → models/diffusion_models へ
+    ├── text_encoders/
+    │   └── qwen_2.5_vl_7b_fp8_scaled.safetensors  → models/text_encoders へ
+    └── vae/
+        └── qwen_image_vae.safetensors             → models/vae へ
+```
+
+リポジトリの中のフォルダ名（`diffusion_models`・`text_encoders`・`vae`）が、そのまま ComfyUI の置き場所を表しています。
+ComfyUI の公式ドキュメント（docs.comfy.org）のチュートリアルにも、モデルごとに必要なファイルと置き場所が載っています。
+
+### 2. ファイルを選ぶ
+
+1 つのリポジトリに、同じモデルの**精度違い**が並んでいることがよくあります。
+
+| ファイル名に付く語 | 意味 | 選び方 |
+|---|---|---|
+| `fp16`・`bf16` | 元の精度 | VRAM に余裕があるとき |
+| `fp8`・`fp8_e4m3fn` | 半分の大きさに縮めたもの | VRAM が少ないとき。画質の差は小さい |
+| `scaled` | fp8 の誤差を補正したもの | fp8 を使うなら、あればこちら |
+
+`unet/`・`text_encoder/`・`vae/` のようなフォルダの中に、`diffusion_pytorch_model.safetensors` などが何個も分かれて入っているのは、
+**diffusers 形式**（別のライブラリ用の形式）です。ComfyUI のローダーで読むなら、1 つにまとまった `.safetensors` を選びます。
+
+### 3. ゲート付きのモデル
+
+開発元が利用条件への同意を求めているモデルは、**ゲート付き**になっています。
+FLUX.1 [dev] や FLUX.1 [schnell] などです。
+
+1. Hugging Face にログインする
+2. リポジトリのページで、利用条件を読んで同意する（連絡先の共有を求められます）
+3. 承認されると、ファイルをダウンロードできるようになる（自動で承認されるものと、開発元が確認するものがあります）
+
+ライセンスも確かめます。たとえば FLUX.1 [schnell] は Apache 2.0、FLUX.1 [dev] は非商用のライセンスです。
+
+### 4. 置いて、選ぶ
+
+ダウンロードしたファイルを、部品の役割に合ったフォルダへ移します。
+置いたら ComfyUI の画面を再読み込みし、ローダーの選択肢から選びます。
+
+<VersionNote>
+  <p>Hugging Face の画面や、Comfy-Org のリポジトリにあるファイル名も変わることがあります。この記事は 2026 年 12 月時点の情報に基づいています。</p>
+</VersionNote>
+
+## よくある誤解
+
+<Misconception
+  wrong="Hugging Face のモデルも、Load Checkpoint 1 つで読み込める。"
+  right="1 ファイルのチェックポイントなら Load Checkpoint で読めますが、部品に分かれたモデルは、拡散モデルを Load Diffusion Model、テキストエンコーダーを Load CLIP（Flux なら DualCLIPLoader）、VAE を Load VAE で、それぞれ読み込みます。"
+/>
+
+<Misconception
+  wrong="リポジトリにあるファイルは、全部ダウンロードする必要がある。"
+  right="必要なのは ComfyUI で使う .safetensors だけです。同じモデルの精度違い（fp16 と fp8）は、どちらか 1 つで足ります。diffusers 形式のフォルダや README などは要りません。"
+/>
+
+<Misconception
+  wrong="好きな LLM をテキストエンコーダーのフォルダに入れれば、プロンプトの理解が良くなる。"
+  right="テキストエンコーダーは、画像モデルが学習のときに使ったものと同じでなければなりません。Qwen-Image なら Qwen2.5-VL、Flux なら CLIP-L と T5-XXL のように、組み合わせは画像モデルの側で決まっています。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## コマンドでダウンロードする（hf）
+
+Hugging Face の公式のコマンドラインツールは `hf` です（以前の `huggingface-cli` は `hf` に置き換わりました）。
+大きなファイルを途中から再開できるので、数 GB のモデルにはブラウザより向いています。
+
+```powershell
+# インストール（Python が入っている場合）
+pip install -U huggingface_hub
+
+# ログイン（ゲート付きのモデルを取るとき）。トークンは Hugging Face の設定の Access Tokens で作る（種類は Read で足りる）
+hf auth login
+
+# 1 ファイルだけ取る：hf download <リポジトリ> <リポジトリ内のパス> --local-dir <保存先>
+hf download comfyanonymous/flux_text_encoders t5xxl_fp8_e4m3fn.safetensors --local-dir "C:\ComfyUI\models\text_encoders"
+hf download comfyanonymous/flux_text_encoders clip_l.safetensors --local-dir "C:\ComfyUI\models\text_encoders"
+```
+
+`--local-dir` を指定すると、**リポジトリの中のフォルダ構成ごと**保存されます。
+Comfy-Org のリポジトリのように `split_files/vae/...` の中にあるファイルは、保存先にも `split_files/vae/` が作られます。
+いったん別の場所に取ってから、ファイルだけを ComfyUI のフォルダへ移すのが確実です。
+
+```powershell
+hf download Comfy-Org/Qwen-Image_ComfyUI split_files/vae/qwen_image_vae.safetensors --local-dir "C:\hf-tmp"
+Move-Item "C:\hf-tmp\split_files\vae\qwen_image_vae.safetensors" "C:\ComfyUI\models\vae\"
+```
+
+トークンはパスワードと同じです。人に見せたり、スクリプトに書き込んで共有したりしないでください。
+
+## 部品のファイルは、ワークフローでどう見えるか
+
+<ApiJson
+  points={[
+    'UNETLoader（Load Diffusion Model）の unet_name は models/diffusion_models からの相対パスです。',
+    'DualCLIPLoader は models/text_encoders から 2 つのファイルを選び、type で組み合わせ方（ここでは flux）を決めます。',
+    'VAELoader の vae_name は models/vae からの相対パスです。',
+    '置くフォルダを間違えると、その名前は選択肢に出てこず、実行前のチェックでエラーになります。',
+  ]}
+>
+
+```json
+{
+  "30": {
+    "class_type": "UNETLoader",
+    "inputs": { "unet_name": "flux1-schnell.safetensors", "weight_dtype": "default" }
+  },
+  "31": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
+      "type": "flux"
+    }
+  },
+  "32": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "ae.safetensors" }
+  }
+}
+```
+
+</ApiJson>
+
+組み立て方の全体は [モデル系統ごとの違い](/topics/model-families) を見てください。
+
+</Level>

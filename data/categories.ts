@@ -20,7 +20,7 @@ export const CATEGORY_INFO: Record<
     lead:
       'ノードとリンク、データ型、キューに入れてから実行されるまでの流れ、変えたところだけ再計算するキャッシュ。画面の裏で何が起きているかを扱います。',
     question: 'なぜその順番で動くのか',
-    plannedCount: 10,
+    plannedCount: 12,
   },
   sampling: {
     title: 'KSampler の中身',
