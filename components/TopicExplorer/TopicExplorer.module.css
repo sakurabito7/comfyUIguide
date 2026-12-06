@@ -1,0 +1,115 @@
+.wrapper {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+
+.searchField {
+  grid-column: 1 / -1;
+}
+
+.searchField,
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.labelText {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-text-muted);
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.count {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 13px;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius);
+  color: var(--c-text-muted);
+  text-align: center;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.card:hover {
+  border-color: var(--c-link);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.level {
+  font-size: 11px;
+  color: var(--c-text-faint);
+}
+
+.cardTitle {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.cardEnglish {
+  color: var(--c-text-faint);
+  font-size: 11px;
+}
+
+.cardSummary {
+  margin-top: 4px;
+  color: var(--c-text-muted);
+  font-size: 13px;
+  line-height: 1.75;
+}

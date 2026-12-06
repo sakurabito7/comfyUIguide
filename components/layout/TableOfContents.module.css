@@ -1,0 +1,44 @@
+.toc {
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  font-size: 13px;
+}
+
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--c-text-faint);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.6;
+}
+
+.list li {
+  margin-bottom: 2px;
+}
+
+.list a {
+  display: block;
+  padding: 4px var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--c-text-muted);
+  text-decoration: none;
+}
+
+.list a:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.nested a {
+  padding-left: var(--space-5);
+  font-size: 12px;
+}

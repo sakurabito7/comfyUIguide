@@ -1,0 +1,185 @@
+---
+title: インペイント
+englishTitle: Inpainting
+slug: inpainting
+category: recipes
+section: change-latent
+kind: workflow
+level: 2
+order: 5
+estimatedMinutes: 12
+summary: 画像のうち、マスクで塗った部分だけを描き直す方法です。img2img と同じく KSampler の latent_image を作り替えますが、潜在画像に「どこを描き直すか」のマスクを添えます。マスクの添え方は 3 通りあり、denoise の扱いが違います。
+prerequisites:
+  - img2img
+related:
+  - denoise
+  - latent-space
+diagramNode: recipes-inpainting
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: LATENT
+aliases:
+  - inpaint
+  - 部分修正
+  - マスク
+  - mask
+  - VAEEncodeForInpaint
+  - SetLatentNoiseMask
+  - InpaintModelConditioning
+tags:
+  - ワークフロー
+  - 潜在画像
+  - マスク
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするテクニックか
+
+画像の**一部だけ**を描き直す方法です。
+手の形を直す、背景の不要な物を消す、服だけ別の色にする、といった使い方をします。
+描き直したい場所は**マスク**（<Socket type="MASK" />）で指定します。マスクの外側は元の画像のまま残ります。
+
+## 作り替えるのは LATENT
+
+[img2img](/topics/img2img) と同じく、作り替えるのは KSampler の **latent_image** です。
+違いは、潜在画像に「どこを描き直すか」というマスクが添えられている点です。
+KSampler はマスクを見て、塗られた所だけノイズを取り除き、外側は元の潜在画像に戻しながら進めます。
+
+```
+Load Image ─IMAGE─▶ VAE Encode ──▶ LATENT ＋ マスク ──▶ KSampler
+           └MASK──────────────────────┘
+```
+
+</Level>
+
+<Level n={2}>
+
+## マスクの作り方
+
+- **Load Image の MASK 出力**：画像の透明な部分（アルファチャンネル）がマスクになります
+- **マスクエディター**：Load Image の画像を右クリックして「Open in MaskEditor」を選ぶと、ブラシで直接塗れます。塗った結果は透明な部分として保存され、MASK 出力から出てきます
+
+マスクは <Socket type="MASK" /> 型で、値は 0（そのまま）〜1（描き直す）です。
+画像と違って色のチャンネルを持たず、[枚数, 高さ, 幅] の形をしています。
+
+## マスクの添え方は 3 通り
+
+| ノード | 塗った所の元の画像 | denoise | 向いている場面 |
+|---|---|---|---|
+| VAE Encode (for Inpainting) | **灰色で塗りつぶす** | 1.0 で使う | 物を消す・全く違う物に置き換える |
+| Set Latent Noise Mask | 残す | 1 未満で使える | 元の形を活かして手直しする |
+| InpaintModelConditioning | 残す | 1 未満で使える | インペイント専用モデルを使うとき |
+
+### VAE Encode (for Inpainting)
+
+画像・VAE・マスクを受け取り、マスクを添えた LATENT を出します。
+塗った所は元の画像が消された状態で潜在画像になるので、**denoise は 1.0** にします。
+1 より下げると、灰色が残った絵になります。
+`grow_mask_by` はマスクを周りへ何ピクセル広げるかで、境目をなじませるために使います（既定 6）。
+
+### Set Latent Noise Mask
+
+普通の VAE Encode で作った LATENT に、あとからマスクを添えるノードです。
+元の画像は塗った所にも残っているので、denoise を 0.4〜0.7 くらいにすると「元の形を保ちつつ直す」ことができます。
+
+### InpaintModelConditioning
+
+インペイント専用に学習したモデル（ファイル名に inpaint と付くものが多い）向けのノードです。
+LATENT だけでなく、positive と negative の CONDITIONING にも元の画像とマスクの情報を書き込むため、
+**CONDITIONING も一緒に作り替える**点が他の 2 つと違います。
+専用モデルは、マスクの境目のなじみが良くなります。
+
+<IllustrativeValues />
+
+<ExampleSettings highlight="KSampler" />
+
+作例から変えるのは、latent_image の作り方と denoise です。VAE Encode (for Inpainting) なら denoise は 1.0 のままです。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="VAE Encode (for Inpainting) で denoise を下げれば、元の形を残して直せる。"
+  right="このノードは塗った所の元の画像を消してから潜在画像にします。残す元がないので、denoise を下げると灰色が残ります。元の形を残したいときは Set Latent Noise Mask を使います。"
+/>
+
+<Misconception
+  wrong="マスクの外側は、計算されないので速くなる。"
+  right="KSampler は画像全体を計算し、マスクの外側を元に戻しているだけです。時間は画像全体の大きさで決まります。小さな部分だけ直すなら、その周りを切り抜いて拡大してから描き直す方法もあります。"
+/>
+
+<Misconception
+  wrong="マスクの外側は、VAE Decode のあとも 1 ピクセルも変わらない。"
+  right="潜在画像の段階では元に戻されますが、VAE の往復で細部がわずかに変わります。完全に元のままにしたいときは、最後に元の画像とマスクで合成し直します（ImageCompositeMasked など）。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+Set Latent Noise Mask を使う場合の、既定のワークフローから変わる部分です。
+
+<ApiJson
+  points={[
+    '"10" の LoadImage は 2 つの出力を持ちます。["10", 0] が IMAGE、["10", 1] が MASK です。',
+    '"11" の VAEEncode で潜在画像にし、"12" の SetLatentNoiseMask が ["10", 1] のマスクを添えます。',
+    'KSampler の latent_image は ["12", 0] になり、denoise は 1 未満にできます。',
+  ]}
+>
+
+```json
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "photo_with_mask.png" }
+  },
+  "11": {
+    "class_type": "VAEEncode",
+    "inputs": { "pixels": ["10", 0], "vae": ["4", 2] }
+  },
+  "12": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": { "samples": ["11", 0], "mask": ["10", 1] }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["12", 0],
+      "seed": 42,
+      "steps": 25,
+      "cfg": 7.0,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 0.6
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## LATENT にマスクが入る場所
+
+<Socket type="LATENT" /> の実体は辞書でした（[Empty Latent Image](/topics/empty-latent-image)）。
+Set Latent Noise Mask と VAE Encode (for Inpainting) は、この辞書に `noise_mask` というキーでマスクを足します。
+
+```
+{"samples": Tensor[1, 4, H/8, W/8], "noise_mask": Tensor[...]}
+```
+
+KSampler は `noise_mask` があると、各ステップのあとで「マスクの外側は、元の潜在画像に今のステップの量のノイズを足したもの」に置き換えます。
+そのため外側は最後まで元の画像に沿って進み、塗った所だけが新しく描かれます。
+マスクは画像の大きさで作られていても、潜在画像の大きさ（1/8）に合わせて縮められてから使われます。
+
+</Level>

@@ -1,0 +1,211 @@
+---
+title: ControlNet
+englishTitle: ControlNet
+slug: controlnet
+category: recipes
+section: change-conditioning
+kind: node
+level: 2
+order: 2
+estimatedMinutes: 14
+summary: 線画・ポーズ・奥行きなどの「ヒント画像」で、絵の構図を縛るテクニックです。KSampler に渡す CONDITIONING（positive と negative）に、ヒント画像の情報を書き足します。CLIP Text Encode と KSampler の間に挟んで使います。
+prerequisites:
+  - clip-text-encode
+  - positive-negative
+related:
+  - conditioning-ops
+  - model-folders
+  - custom-nodes
+diagramNode: recipes-controlnet
+nodeClass: ControlNetApplyAdvanced
+inputs:
+  - "positive: CONDITIONING"
+  - "negative: CONDITIONING"
+  - "control_net: CONTROL_NET"
+  - "image: IMAGE"
+  - "vae: VAE"
+outputs:
+  - "positive: CONDITIONING"
+  - "negative: CONDITIONING"
+widgets:
+  - strength
+  - start_percent
+  - end_percent
+changes: CONDITIONING
+aliases:
+  - コントロールネット
+  - Apply ControlNet
+  - ControlNetApplyAdvanced
+  - ControlNetLoader
+  - プリプロセッサー
+  - Canny
+  - 線画
+  - ポーズ
+tags:
+  - 応用
+  - CONDITIONING を変える
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするテクニックか
+
+プロンプトだけでは、「人物を右に寄せて、腕を上げたポーズで」のような**構図**を細かく指定するのは難しいです。
+ControlNet は、構図を表す**ヒント画像**を渡して、それに沿って描かせる仕組みです。
+
+ヒント画像には、たとえば次のようなものを使います。
+
+| 種類 | ヒント画像の中身 |
+|---|---|
+| Canny | 輪郭線（白い線と黒い背景） |
+| OpenPose | 人の骨格（棒人間） |
+| Depth | 奥行き（手前が白、奥が黒） |
+| Lineart・Scribble | 線画・落書き |
+
+写真や絵からヒント画像を作る処理を**プリプロセッサー**と呼びます。
+
+## KSampler のどの入力を変えるか
+
+変えるのは <Socket type="CONDITIONING" /> です。
+ControlNet は「何を描くか」の条件に、「どんな形で描くか」の情報を書き足します。
+
+```
+CLIP Text Encode ─positive─▶ Apply ControlNet ─positive─▶ KSampler
+CLIP Text Encode ─negative─▶ Apply ControlNet ─negative─▶ KSampler
+Load ControlNet Model ─CONTROL_NET─▶ Apply ControlNet
+Load Image（ヒント画像） ─IMAGE────▶ Apply ControlNet
+```
+
+MODEL と LATENT はそのままです。ControlNet 用のモデルは、MODEL を書き換えるのではなく、
+KSampler がサンプリングするたびに**横から**ヒントを差し込みます。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  inputs={[
+    { name: 'positive', type: 'CONDITIONING', meaning: 'ヒントを書き足すポジティブの条件', connect: 'CLIP Text Encode' },
+    { name: 'negative', type: 'CONDITIONING', meaning: 'ヒントを書き足すネガティブの条件', connect: 'CLIP Text Encode' },
+    { name: 'control_net', type: 'CONTROL_NET', meaning: 'ControlNet のモデル', connect: 'Load ControlNet Model' },
+    { name: 'image', type: 'IMAGE', meaning: 'ヒント画像', connect: 'Load Image、プリプロセッサー' },
+    { name: 'vae', type: 'VAE', meaning: '一部の新しい ControlNet が使う VAE', connect: 'Load Checkpoint の VAE', optional: true },
+  ]}
+  widgets={[
+    { name: 'strength', valueType: '小数', meaning: 'ヒントの効きの強さ', typical: '0.5〜1.0' },
+    { name: 'start_percent', valueType: '小数 0〜1', meaning: 'どの段階から効かせるか', typical: '0.0' },
+    { name: 'end_percent', valueType: '小数 0〜1', meaning: 'どの段階まで効かせるか', typical: '0.6〜1.0' },
+  ]}
+  outputs={[
+    { name: 'positive', type: 'CONDITIONING', meaning: 'ヒントを書き足したポジティブ', connect: 'KSampler の positive、次の Apply ControlNet' },
+    { name: 'negative', type: 'CONDITIONING', meaning: 'ヒントを書き足したネガティブ', connect: 'KSampler の negative、次の Apply ControlNet' },
+  ]}
+/>
+
+画面での表示名は、版によって「Apply ControlNet」または「Apply ControlNet (Advanced)」です。内部名は ControlNetApplyAdvanced です。
+
+<ExampleSettings highlight="CLIP Text Encode" />
+
+## 足すノード
+
+| ノード | 役割 |
+|---|---|
+| Load ControlNet Model（ControlNetLoader） | `models/controlnet` のファイルを読み、<Socket type="CONTROL_NET" /> を出す |
+| Load Image | ヒント画像（または元の写真）を読む |
+| プリプロセッサー | 写真からヒント画像を作る。Canny は本体にもあるが、OpenPose・Depth などはカスタムノード（comfyui_controlnet_aux など）で足す |
+| Apply ControlNet | 条件にヒントを書き足す |
+
+すでにヒント画像（棒人間や線画）を持っているなら、プリプロセッサーは不要です。
+
+## ウィジェットの使い方
+
+- **strength**：上げるほどヒントに忠実になります。1.0 で強すぎるときは 0.6〜0.8 くらいに下げます
+- **start_percent / end_percent**：サンプリング全体（0〜1）のどこで効かせるかです。最初の段階で大まかな構図が決まるので、`end_percent` を 0.5〜0.7 にすると、構図は守りつつ細部はモデルに任せられます
+
+## 系統と大きさをそろえる
+
+- ControlNet のモデルは、**使うチェックポイントと同じ系統**のものを選びます（SD1.5 用・SDXL 用・Flux 用など）
+- ヒント画像の縦横比は、Empty Latent Image の縦横比とそろえます。違うと、引き伸ばされて形がゆがみます
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="ControlNet は MODEL を書き換える技術なので、LoRA と同じ場所につなぐ。"
+  right="Apply ControlNet は CONDITIONING を受け取って CONDITIONING を返します。つなぐ場所は CLIP Text Encode と KSampler の間です。"
+/>
+
+<Misconception
+  wrong="写真をそのまま image に入れれば、ControlNet が勝手に輪郭を読み取ってくれる。"
+  right="多くの ControlNet は、輪郭線や骨格などに変換済みのヒント画像を前提にしています。写真はプリプロセッサーで変換してから渡します。"
+/>
+
+<Misconception
+  wrong="positive だけに ControlNet をつなげば十分である。"
+  right="ControlNetApplyAdvanced は positive と negative の両方を受け取り、両方に書き足す作りです。条件を 1 つだけ受け取る古いノード（ControlNetApply）もありますが、いまは両方を通してつなぐ形が基本です。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    'ノード 11 が Load ControlNet Model、12 が Load Image（ヒント画像）、13 が Apply ControlNet です。',
+    'KSampler の positive と negative は、["6", 0]・["7", 0] から ["13", 0]・["13", 1] に変わります。MODEL と LATENT の参照は変わりません。',
+    'vae は省略できる入力です。必要とする ControlNet のときだけつなぎます。',
+  ]}
+>
+
+```json
+{
+  "11": {
+    "class_type": "ControlNetLoader",
+    "inputs": { "control_net_name": "example_canny_sdxl.safetensors" }
+  },
+  "12": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "pose_hint.png" }
+  },
+  "13": {
+    "class_type": "ControlNetApplyAdvanced",
+    "inputs": {
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "control_net": ["11", 0],
+      "image": ["12", 0],
+      "vae": ["4", 2],
+      "strength": 0.8,
+      "start_percent": 0.0,
+      "end_percent": 0.7
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": { "model": ["4", 0], "positive": ["13", 0], "negative": ["13", 1], "latent_image": ["5", 0] }
+  }
+}
+```
+
+</ApiJson>
+
+## 条件に何が書き足されるのか
+
+[CLIP Text Encode](/topics/clip-text-encode) で見たとおり、<Socket type="CONDITIONING" /> は
+「数値の並び」と「付属情報（辞書）」の組です。Apply ControlNet は数値の並びには触れず、
+付属情報に `control`（ControlNet のモデル・ヒント画像・強さ・効かせる範囲）を書き足します。
+
+KSampler は各ステップで条件を読むとき、`control` があれば ControlNet のモデルにヒント画像と現在の潜在画像を渡し、
+その出力を拡散モデルの途中の層に足し込みます。
+`start_percent` と `end_percent` は、この足し込みをどのステップで行うかの範囲です。
+
+Apply ControlNet を 2 つ数珠つなぎにすると、`control` も 2 つ連なり、ポーズと奥行きのように複数のヒントを同時に効かせられます。
+
+</Level>

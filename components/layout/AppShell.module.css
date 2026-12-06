@@ -1,0 +1,66 @@
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'nav' 'toc' 'content';
+  gap: var(--space-4);
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-7);
+}
+
+.left {
+  grid-area: nav;
+  min-width: 0;
+}
+
+.right {
+  grid-area: toc;
+  min-width: 0;
+}
+
+.content {
+  grid-area: content;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .shell {
+    grid-template-columns: var(--w-sidenav) minmax(0, 1fr);
+    grid-template-areas: 'nav toc' 'nav content';
+    align-items: start;
+    gap: var(--space-5);
+    padding: var(--space-5) var(--space-5) var(--space-7);
+  }
+}
+
+@media (min-width: 1400px) {
+  .shell {
+    grid-template-columns: var(--w-sidenav) minmax(0, 1fr) var(--w-toc);
+    grid-template-areas: 'nav content toc';
+  }
+
+  /* 全体図ページは横幅を本文に振り、右目次を出さない */
+  .shell.wide {
+    grid-template-columns: var(--w-sidenav) minmax(0, 1fr);
+    grid-template-areas: 'nav content';
+  }
+
+  .shell.wide .right {
+    display: none;
+  }
+}
+
+/* 左ナビを持たないページ（トップなど）は本文だけの1カラムにする */
+@media (min-width: 1100px) {
+  .shell.noNav {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'toc' 'content';
+  }
+}
+
+@media (min-width: 1400px) {
+  .shell.noNav {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'content';
+  }
+}

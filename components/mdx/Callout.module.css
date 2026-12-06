@@ -1,0 +1,66 @@
+.callout {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-border);
+  border-left: 5px solid var(--c-border-strong);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--c-surface);
+  font-size: 14px;
+}
+
+.callout[data-kind='note'] {
+  border-left-color: var(--c-encoder);
+  background: var(--c-encoder-weak);
+}
+
+.callout[data-kind='warn'] {
+  border-left-color: var(--c-warn);
+  background: var(--c-warn-bg);
+}
+
+.callout[data-kind='misconception'] {
+  border-left-color: var(--c-danger);
+  background: var(--c-danger-bg);
+}
+
+.callout[data-kind='accuracy'] {
+  border-left-color: var(--c-decoder);
+  background: var(--c-decoder-weak);
+}
+
+.label {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--c-text-muted);
+}
+
+.body > * + * {
+  margin-top: var(--space-2);
+}
+
+.body p {
+  margin: 0;
+  line-height: 1.8;
+}
+
+.tag {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: var(--space-2);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  vertical-align: 2px;
+}
+
+.wrong .tag {
+  background: var(--c-danger);
+}
+
+.right .tag {
+  background: #2f7a4d;
+}

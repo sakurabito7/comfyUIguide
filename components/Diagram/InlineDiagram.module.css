@@ -1,0 +1,39 @@
+.figure {
+  margin: 0;
+}
+
+/*
+ * 図は横1680〜1840px。狭い画面では縮小すると文字が読めなくなるため、
+ * 最小幅を確保して横スクロールさせる（併せてノード一覧も提供する）。
+ */
+.scroller {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-2);
+}
+
+.canvas {
+  min-width: 920px;
+}
+
+.canvas :global(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 1100px) {
+  .canvas {
+    min-width: 0;
+  }
+}
+
+.caption {
+  margin-top: var(--space-3);
+  color: var(--c-text-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}

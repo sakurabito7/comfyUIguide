@@ -1,0 +1,47 @@
+.lead {
+  max-width: 76ch;
+  line-height: 1.95;
+}
+
+.pending {
+  padding: var(--space-4) var(--space-5);
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+}
+
+.section {
+  margin-top: var(--space-7);
+}
+
+.group {
+  margin-bottom: var(--space-5);
+}
+
+.groupTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 15px;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  gap: 2px;
+}
+
+.list a {
+  font-weight: 700;
+}
+
+.summary {
+  color: var(--c-text-muted);
+  font-size: 14px;
+}

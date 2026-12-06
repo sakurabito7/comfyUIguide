@@ -1,0 +1,141 @@
+---
+title: 出力ノード
+englishTitle: Output Nodes
+slug: output-nodes
+category: engine
+section: execution
+kind: concept
+level: 2
+order: 70
+estimatedMinutes: 8
+summary: Save Image や Preview Image のように、結果をファイルや画面へ出すノードを出力ノードと呼びます。実行はいつも出力ノードから逆にたどって決まるので、出力ノードはワークフローの「ゴール」の役をしています。
+prerequisites:
+  - queue-and-execution
+related:
+  - save-and-preview
+  - execution-cache
+diagramNode: engine-output
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - 出力ノード
+  - output node
+  - OUTPUT_NODE
+  - ゴール
+tags:
+  - 実行
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+ワークフローの終点に置いて、結果を**外へ出す**ノードです。
+
+| 例 | 何を出すか |
+|---|---|
+| Save Image | 画像をファイルに保存し、画面にも表示する |
+| Preview Image | 画像を画面に表示する（一時フォルダ） |
+| Save Animated WEBP / Save Video など | 動画やアニメーションを保存する |
+| 値を表示するノード（カスタムノードに多い） | 数値や文字を画面に表示する |
+
+出力ノードの多くは**出力ソケットを持ちません**。結果を次のノードに渡すのではなく、ファイルや画面に出すのが仕事だからです。
+
+## なぜ大事なのか
+
+実行ボタンを押すと、ComfyUI は**出力ノードから線を逆にたどって**、実行するノードを決めます（[キューと実行順序](/topics/queue-and-execution)）。
+つまり出力ノードは、「この結果が欲しい」という**ゴールの宣言**です。
+
+- 出力ノードがないワークフローは、実行するものがないのでエラーになります
+- 出力ノードにつながっていないノードは、置いてあっても実行されません
+
+</Level>
+
+<Level n={2}>
+
+## 途中の結果を見る
+
+出力ノードはいくつ置いてもかまいません。
+途中に Preview Image を挟むと、その段階の画像を確かめられます。
+
+```
+KSampler ─▶ VAE Decode ─▶ Preview Image      （1 段目の結果を確認）
+   │
+   └─▶ 2 段目の KSampler ─▶ VAE Decode ─▶ Save Image
+```
+
+確認が済んだら、途中の Preview Image を外せば、その分の VAE Decode も実行されなくなります。
+1 段目の VAE Decode が、もうどの出力ノードにもつながらないからです。
+
+## 実行したいものだけを実行する
+
+出力ノードが複数あるとき、ノードを右クリックして**ミュート**（無効化）や**バイパス**を使うと、
+一部の出力だけを止められます。
+新しいフロントエンドでは、選んだ出力ノードだけを実行する操作も用意されています。
+
+## 画面への表示
+
+出力ノードが画面に画像を表示できるのは、実行の結果として「表示用の情報」をサーバーから画面へ返しているからです。
+この情報は実行の履歴にも残るので、キューと履歴のパネルから過去の結果を開き直せます。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="出力ノードは、ワークフローに 1 つしか置けない。"
+  right="いくつでも置けます。複数あれば、それぞれから逆にたどったノードがすべて実行されます。途中の確認用に Preview Image を挟むのはよくある使い方です。"
+/>
+
+<Misconception
+  wrong="出力ノードは、ワークフローの右端に置かないといけない。"
+  right="位置は関係ありません。出力ノードかどうかはノードの種類で決まり、画面のどこに置いても同じように働きます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## 出力ノードの宣言
+
+ノードを出力ノードにするのは、定義の `OUTPUT_NODE = True` の 1 行です。
+画面に何かを表示したいときは、戻り値に `"ui"` を入れます。
+
+<CustomNodeDef
+  simplifications={[
+    '受け取った整数を画面に文字として表示するだけの例です。表示の受け取り側（画面の拡張）は省いています。本体の画面は images などの決まったキーを表示しますが、text のような独自のキーを表示するには、画面側の JavaScript が必要になることがあります。',
+    '出力ソケットを持ちながら出力ノードでもある、という作りもできます（RETURN_TYPES に型を書き、OUTPUT_NODE も True にする）。',
+  ]}
+>
+
+```python
+class ShowIntExample:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"value": ("INT", {"default": 0})}}
+
+    RETURN_TYPES = ()       # 出力ソケットなし
+    OUTPUT_NODE = True      # 出力ノード。ここから逆にたどって実行が決まる
+    FUNCTION = "show"
+    CATEGORY = "examples"
+
+    def show(self, value):
+        # "ui" に入れたものが、実行の結果として画面と履歴へ送られる
+        return {"ui": {"text": [str(value)]}}
+
+
+NODE_CLASS_MAPPINGS = {"ShowIntExample": ShowIntExample}
+```
+
+</CustomNodeDef>
+
+API から実行した場合、出力ノードが返した `"ui"` の中身は、
+履歴（`/history/{prompt_id}`）の `outputs` に、出力ノードの ID ごとに入って返ってきます。
+Save Image なら、保存したファイル名・サブフォルダ・種類（output）がここに並びます。
+
+</Level>

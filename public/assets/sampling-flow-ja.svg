@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="sampling-flow"
+     width="1840" height="900" viewBox="0 0 1840 900"
+     aria-labelledby="sampling-flow-title sampling-flow-desc">
+  <title id="sampling-flow-title">KSampler の中身</title>
+  <desc id="sampling-flow-desc">KSampler の中で起きていることを示す図。潜在画像に seed から作ったノイズを加え、①モデルが予測する、②CFG で合成する、③サンプラーが1歩進める、の3つを steps の回数だけくり返します。くり返しの予定表は steps と scheduler から作られ、denoise がその開始位置を決めます。左から右へ読みます。各ブロックは解説ページへ移動できます。</desc>
+
+  <defs>
+    <linearGradient id="sampling-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#eff2f7"/>
+    </linearGradient>
+    <filter id="sampling-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#213555" flood-opacity=".13"/>
+    </filter>
+    <marker id="sampling-arrow-latent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a3238e"/></marker>
+    <marker id="sampling-arrow-plain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#52647c"/></marker>
+    <marker id="sampling-arrow-sched" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e"/></marker>
+    <marker id="sampling-arrow-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6941c6"/></marker>
+    <style>
+      #sampling-flow .title{font:700 38px system-ui,sans-serif;fill:#14243c}
+      #sampling-flow .subtitle{font:500 17px system-ui,sans-serif;fill:#52647c}
+      #sampling-flow .node-title{font:700 17px system-ui,sans-serif;fill:#172840;text-anchor:middle}
+      #sampling-flow .node-sub{font:500 13px system-ui,sans-serif;fill:#52647c;text-anchor:middle}
+      #sampling-flow .tab-title{font:700 17px system-ui,sans-serif;text-anchor:middle}
+      #sampling-flow .tab-sub{font:500 13px system-ui,sans-serif;text-anchor:middle}
+      #sampling-flow .small{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #sampling-flow .frame-label{font:700 15px system-ui,sans-serif;fill:#6941c6}
+      #sampling-flow .type{font:700 13px ui-monospace,Menlo,Consolas,monospace}
+      #sampling-flow .step{font:700 14px system-ui,sans-serif;fill:#6941c6}
+      #sampling-flow .arrow{fill:none;stroke-width:2.5}
+      #sampling-flow .t-latent{stroke:#a3238e;marker-end:url(#sampling-arrow-latent)}
+      #sampling-flow .t-plain{stroke:#52647c;marker-end:url(#sampling-arrow-plain)}
+      #sampling-flow .t-sched{stroke:#0f766e;marker-end:url(#sampling-arrow-sched)}
+      #sampling-flow .loop,#sampling-flow .loop-tick{fill:none;stroke:#6941c6;stroke-width:3;stroke-dasharray:9 6;marker-end:url(#sampling-arrow-loop)}
+      #sampling-flow .loop-tick{stroke-dasharray:none}
+      #sampling-flow .node{filter:url(#sampling-shadow);stroke-width:2;transition:stroke .15s,stroke-width .15s}
+      #sampling-flow .node-link{cursor:pointer}
+      #sampling-flow .node-link:hover .node,
+      #sampling-flow .node-link:focus .node,
+      #sampling-flow .node-link:focus-visible .node{stroke:#0f62fe;stroke-width:4}
+      #sampling-flow .node-link:focus{outline:none}
+      #sampling-flow .node-link.is-active .node{stroke:#0f62fe;stroke-width:5}
+      @media (prefers-reduced-motion: reduce){ #sampling-flow .node{transition:none} }
+    </style>
+  </defs>
+
+  <rect width="1840" height="900" fill="url(#sampling-bg)"/>
+  <text class="title" x="80" y="62">KSampler の中身</text>
+  <text class="subtitle" x="80" y="94">左から右へ読みます。紫の枠の中（①→②→③）を steps の回数だけくり返し、少しずつノイズを取り除きます。</text>
+
+  <!-- くり返しの枠（装飾。箱ではない） -->
+  <rect x="750" y="140" width="770" height="300" rx="22" fill="#f6f2fe" stroke="#c9b8f0" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="frame-label" x="772" y="172">steps の回数だけくり返す</text>
+
+  <!-- 上段: 潜在画像の流れ -->
+  <a class="node-link" href="/topics/latent-space" aria-label="潜在画像（入力） 縦横 1/8 の世界で描く（解説を開く）" tabindex="0"
+     data-node-id="sampling-latent" data-slug="latent-space" data-section="noise" data-flow-order="1">
+    <rect class="node" x="80" y="270" width="250" height="84" rx="16" fill="#fce7f8" stroke="#a3238e"/>
+    <text class="node-title" x="205" y="305">潜在画像（入力）</text>
+    <text class="node-sub" x="205" y="328">縦横 1/8 の世界で描く</text>
+  </a>
+
+  <a class="node-link" href="/topics/noise-and-seed" aria-label="ノイズを加える seed から乱数を作る（解説を開く）" tabindex="0"
+     data-node-id="sampling-noise" data-slug="noise-and-seed" data-section="noise" data-flow-order="2">
+    <rect class="node" x="410" y="270" width="250" height="84" rx="16" fill="#e6edf6" stroke="#52647c"/>
+    <text class="node-title" x="535" y="305">ノイズを加える</text>
+    <text class="node-sub" x="535" y="328">seed から乱数を作る</text>
+  </a>
+
+  <a class="node-link" href="/topics/positive-negative" aria-label="① 予測する ノイズを 2 通り予測（解説を開く）" tabindex="0"
+     data-node-id="sampling-predict" data-slug="positive-negative" data-section="guidance" data-flow-order="5">
+    <rect class="node" x="780" y="270" width="190" height="84" rx="16" fill="#efe9fd" stroke="#6941c6"/>
+    <text class="node-title" x="875" y="305">① 予測する</text>
+    <text class="node-sub" x="875" y="328">ノイズを 2 通り予測</text>
+  </a>
+
+  <a class="node-link" href="/topics/cfg" aria-label="② CFG で合成 差を cfg 倍して混ぜる（解説を開く）" tabindex="0"
+     data-node-id="sampling-cfg" data-slug="cfg" data-section="guidance" data-flow-order="6">
+    <rect class="node" x="1040" y="270" width="190" height="84" rx="16" fill="#fff0d8" stroke="#b45309"/>
+    <text class="node-title" x="1135" y="305">② CFG で合成</text>
+    <text class="node-sub" x="1135" y="328">差を cfg 倍して混ぜる</text>
+  </a>
+
+  <a class="node-link" href="/topics/samplers-and-schedulers" aria-label="③ 1 歩進める sampler の計算方法（解説を開く）" tabindex="0"
+     data-node-id="sampling-step" data-slug="samplers-and-schedulers" data-section="schedule" data-flow-order="7">
+    <rect class="node" x="1300" y="270" width="190" height="84" rx="16" fill="#dceefb" stroke="#1665a8"/>
+    <text class="node-title" x="1395" y="305">③ 1 歩進める</text>
+    <text class="node-sub" x="1395" y="328">sampler の計算方法</text>
+  </a>
+
+  <a class="node-link" href="/topics/vae-decode" aria-label="VAE Decode へ 描き終えた潜在画像（解説を開く）" tabindex="0"
+     data-node-id="sampling-output" data-slug="vae-decode" data-section="output" data-flow-order="8">
+    <rect class="node" x="1590" y="270" width="200" height="84" rx="16" fill="#eef1f5" stroke="#52647c"/>
+    <text class="node-title" x="1690" y="305">VAE Decode へ</text>
+    <text class="node-sub" x="1690" y="328">描き終えた潜在画像</text>
+  </a>
+
+  <!-- 下段: くり返しの予定表 -->
+  <a class="node-link" href="/topics/steps" aria-label="予定表（sigmas） steps と scheduler から作る（解説を開く）" tabindex="0"
+     data-node-id="sampling-steps" data-slug="steps" data-section="schedule" data-flow-order="3">
+    <rect class="node" x="80" y="560" width="250" height="84" rx="16" fill="#e4f2f0" stroke="#0f766e"/>
+    <text class="node-title" x="205" y="595">予定表（sigmas）</text>
+    <text class="node-sub" x="205" y="618">steps と scheduler から作る</text>
+  </a>
+
+  <a class="node-link" href="/topics/denoise" aria-label="denoise 予定表のどこから始めるか（解説を開く）" tabindex="0"
+     data-node-id="sampling-denoise" data-slug="denoise" data-section="schedule" data-flow-order="4">
+    <rect class="node" x="410" y="560" width="250" height="84" rx="16" fill="#e4f2f0" stroke="#0f766e"/>
+    <text class="node-title" x="535" y="595">denoise</text>
+    <text class="node-sub" x="535" y="618">予定表のどこから始めるか</text>
+  </a>
+
+  <!-- 線: 潜在画像の流れ（終点は箱の辺の 5px 手前） -->
+  <path class="arrow t-latent" d="M330 312 H405"/>
+  <text class="type" x="338" y="300" fill="#a3238e">LATENT</text>
+  <path class="arrow t-latent" d="M660 312 H775"/>
+  <path class="arrow t-plain" d="M970 312 H1035"/>
+  <path class="arrow t-plain" d="M1230 312 H1295"/>
+  <path class="arrow t-latent" d="M1490 312 H1585"/>
+  <text class="type" x="1500" y="300" fill="#a3238e">LATENT</text>
+
+  <!-- くり返し: ③ から ① へ上を戻る（太さ 3 → はみ出し 6px） -->
+  <path class="loop" d="M1395 270 V200 H875 V264"/>
+  <path class="loop-tick" d="M1145 200 H1125"/>
+  <text class="step" x="1150" y="190">次のステップへ</text>
+
+  <!-- KSampler の入力（① へ下から入る） -->
+  <path class="arrow t-plain" d="M875 500 V359"/>
+  <text class="small" x="790" y="526">model・positive・negative</text>
+  <text class="small" x="790" y="546">（KSampler の入力）</text>
+
+  <!-- 予定表の流れ -->
+  <path class="arrow t-sched" d="M330 602 H405"/>
+  <path class="arrow t-sched" d="M660 602 H1395 V359"/>
+  <text class="type" x="1000" y="590" fill="#0f766e">SIGMAS（各ステップで残すノイズの量）</text>
+  <path class="arrow t-sched" d="M535 560 V359"/>
+  <text class="small" x="547" y="470">最初のノイズの量</text>
+
+  <!-- 部品に分けて組む方法 -->
+  <a class="node-link" href="/topics/custom-sampling" aria-label="SamplerCustomAdvanced：この図の部品を別々のノードで組む RandomNoise（ノイズ）・CFGGuider（①②）・KSamplerSelect（③）・BasicScheduler（予定表）を自分でつなぐ（解説を開く）" tabindex="0"
+     data-node-id="sampling-custom" data-slug="custom-sampling" data-section="schedule" data-flow-order="9"
+     data-node-title="SamplerCustomAdvanced" data-node-sub="この図の部品を別々のノードで組む">
+    <rect class="node" x="80" y="700" width="1710" height="60" rx="14" fill="#f3edff" stroke="#6941c6"/>
+    <text class="tab-title" x="935" y="727" fill="#5b36b0">SamplerCustomAdvanced：この図の部品を別々のノードで組む</text>
+    <text class="tab-sub" x="935" y="748" fill="#52647c">RandomNoise（ノイズ）・CFGGuider（①②）・KSamplerSelect（③）・BasicScheduler（予定表）を自分でつなぐ</text>
+  </a>
+
+  <!-- 凡例 -->
+  <rect x="80" y="810" width="1710" height="56" rx="10" fill="#e6edf6"/>
+  <text class="small" x="100" y="834">線：</text>
+  <text class="type" x="136" y="834" fill="#a3238e">LATENT</text>
+  <text class="small" x="196" y="834">潜在画像の流れ ／</text>
+  <text class="type" x="330" y="834" fill="#0f766e">SIGMAS</text>
+  <text class="small" x="390" y="834">くり返しの予定表 ／ 灰色はノイズの予測 ／ 紫の破線は「次のステップへ戻る」</text>
+  <text class="small" x="100" y="856">矢じりの向きに左から右へ進みます。①②③ の番号は 1 ステップの中の順番です。ブロックをクリックすると解説ページへ移動します。</text>
+</svg>

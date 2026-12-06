@@ -1,0 +1,146 @@
+---
+title: ノイズとシード
+englishTitle: Noise and Seed
+slug: noise-and-seed
+category: sampling
+section: noise
+kind: concept
+level: 1
+order: 2
+estimatedMinutes: 8
+summary: KSampler は描き始める前に、潜在画像へ乱数のノイズを加えます。そのノイズを決める番号が seed です。同じ seed と同じ設定なら同じノイズになり、同じ絵を作り直せます。
+prerequisites:
+  - latent-space
+related:
+  - ksampler
+diagramNode: sampling-noise
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - シード
+  - seed
+  - ノイズ
+  - noise
+  - 乱数
+  - 再現性
+tags:
+  - 概念
+  - ノイズ
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+拡散モデルは「ノイズだらけの絵から、ノイズを少しずつ取り除く」ことで絵を描きます。
+そのため KSampler は、最初に潜在画像へ**ノイズ（砂嵐のような乱数）**を加えます。
+
+この乱数の並びを決める番号が **seed** です。
+
+- 同じ seed → 同じノイズ → （他の設定も同じなら）同じ絵
+- 違う seed → 違うノイズ → 違う絵
+
+seed の数そのものに意味はありません。42 が 43 より良い絵になる、ということはありません。
+
+## なぜ大事か
+
+最初のノイズは、絵の**大まかな構図や色の配置**を強く左右します。
+そのため、seed を固定したまま他の設定（プロンプト・cfg など）を 1 つずつ変えると、違いが比べやすくなります。
+気に入った絵ができたら、その seed を控えておけば作り直せます。
+
+<ExampleSettings highlight="KSampler" />
+
+</Level>
+
+<Level n={2}>
+
+## seed の扱い方
+
+KSampler の seed の下にある `control_after_generate` で、実行後に seed をどう変えるかを選べます。
+
+| 目的 | 設定 |
+|---|---|
+| いろいろな絵を次々に見たい | randomize（既定） |
+| 同じ絵のまま、他の設定を比べたい | fixed |
+| 近くの番号を順に試したい | increment |
+
+Save Image で保存した PNG には seed も入っているので、画面にドラッグ＆ドロップすれば作り直せます。
+
+## 同じ seed でも絵が変わるとき
+
+seed が決めるのは**ノイズだけ**です。次のどれかが違えば、同じ seed でも絵は変わります。
+
+- プロンプト・cfg・steps・sampler_name・scheduler・denoise
+- 画像の大きさ（大きさが違えばノイズの形も違う）
+- モデル・LoRA
+- batch_size（後述）
+
+また、同じ設定でも GPU の種類・ドライバー・ComfyUI の版が違うと、計算の細かな誤差でわずかに違う絵になることがあります。
+
+## batch と seed
+
+batch_size を 4 にすると、ComfyUI は **4 枚分のノイズを 1 つの seed からまとめて**作ります。
+そのため、batch の 2 枚目は「seed を 43 にして 1 枚だけ作った絵」とは一致しません。
+batch の中の 1 枚だけを作り直したいときは、Latent From Batch などのノードで取り出す方法があります。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="同じ seed を使えば、他のツールでも同じ絵になる。"
+  right="ComfyUI はノイズを CPU の乱数で作りますが、ノイズの作り方はツールごとに違います。同じモデル・同じ seed でも、別のツールで同じ絵になるとは限りません。"
+/>
+
+<Misconception
+  wrong="Empty Latent Image の中にノイズが入っている。"
+  right="Empty Latent Image の中身は 0 です。ノイズは KSampler が seed から作って加えます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+KSampler では seed はウィジェットの 1 つですが、
+[SamplerCustomAdvanced](/topics/custom-sampling) で部品に分けると、ノイズを作る専用のノードになります。
+
+<ApiJson
+  points={[
+    'RandomNoise は noise_seed だけを持ち、NOISE 型を出力します。中身は「この seed でノイズを作る」という約束で、乱数そのものではありません。',
+    'ノイズを加えたくないとき（すでにノイズの入った潜在画像を続きから描くときなど）は、代わりに DisableNoise を使います。',
+  ]}
+>
+
+```json
+{
+  "10": {
+    "class_type": "RandomNoise",
+    "inputs": { "noise_seed": 42 }
+  }
+}
+```
+
+</ApiJson>
+
+## ノイズの作り方
+
+KSampler の中では、次のようにノイズが作られます。
+
+1. seed で CPU の乱数生成器を初期化する
+2. 潜在画像と同じ形（作例なら <code>{EXAMPLE_LATENT_SHAPE}</code>）の、平均 0・ばらつき 1 の正規乱数を作る
+3. 予定表（sigmas）の最初の値を掛けて、潜在画像に足す
+
+CPU で作るのは、GPU の種類によって乱数の結果が変わらないようにするためです。
+
+ancestral 系や SDE 系のサンプラーは、描いている途中でも毎ステップ新しいノイズを少し加えます。
+このノイズも seed から決まるので、同じ設定なら再現できます。
+ただし steps を変えると途中で加わるノイズも変わるため、絵が大きく変わりやすくなります（[サンプラーとスケジューラー](/topics/samplers-and-schedulers)）。
+
+</Level>

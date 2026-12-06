@@ -1,0 +1,170 @@
+---
+title: ワークフローの保存形式
+englishTitle: Workflow File Formats
+slug: workflow-files
+category: engine
+section: files
+kind: concept
+level: 2
+order: 80
+estimatedMinutes: 10
+summary: ワークフローには、画面の見た目まで残す「UI 形式」の JSON と、実行に必要なつながりだけを書いた「API 形式」の JSON の 2 つがあります。Save Image で保存した PNG には、その両方が埋め込まれています。
+prerequisites:
+  - node-and-link
+related:
+  - queue-and-execution
+  - save-and-preview
+  - organizing-graphs
+diagramNode: engine-workflow-files
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - JSON
+  - API 形式
+  - UI 形式
+  - ワークフローの保存
+  - PNG
+  - メタデータ
+  - Export (API)
+tags:
+  - ファイル
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+ワークフローは、ファイルとして保存したり、人に渡したりできます。形式は 3 つあります。
+
+| 形式 | 中身 | 主な使い道 |
+|---|---|---|
+| UI 形式の JSON | ノードの位置・大きさ・線・グループ・すべての値 | 画面で開き直す、人に渡す |
+| API 形式の JSON | 実行に必要なノードの種類・入力・つながりだけ | プログラムから実行する |
+| 画像（PNG）への埋め込み | 上の 2 つを画像ファイルの中に入れたもの | 作った画像から設定を復元する |
+
+ふだんの「保存」は UI 形式です。開き直すと、ノードの配置まで元通りになります。
+
+## 画像からワークフローを開く
+
+Save Image で保存した PNG を ComfyUI の画面にドラッグ＆ドロップすると、
+その画像を作ったワークフローが、すべての値（seed も）ごと開きます。
+ネットで配られている「この画像を読み込むとワークフローが出る」画像は、このしくみを使っています。
+
+</Level>
+
+<Level n={2}>
+
+## UI 形式と API 形式の違い
+
+| | UI 形式 | API 形式 |
+|---|---|---|
+| ノードの位置・大きさ・色 | ある | ない |
+| グループ・Reroute | ある | ない（Reroute は取り除かれ、直接の参照になる） |
+| ミュート・バイパスしたノード | ある | 実行しないものは含まれない |
+| ウィジェットの値 | 並び順の配列で持つ | 入力の名前と値の組で持つ |
+| 線 | links という配列 | 各入力の中の参照 `["ノード ID", 出力番号]` |
+
+API 形式は、実行ボタンを押したときにサーバーへ送られている形そのものです。
+メニューの「書き出し（API）」で保存できます。
+
+## 他の人のワークフローを開くとき
+
+UI 形式のワークフローを開いたとき、次のような問題がよく起こります。
+
+- **ノードが赤く表示される**：そのカスタムノードが入っていない。ComfyUI-Manager で足りないノードを入れる（[カスタムノード](/topics/custom-nodes)）
+- **モデルが見つからないエラー**：ファイル名が自分の環境と違う。ローダーの選択肢から自分のファイルを選び直す（[モデルファイルの置き場所](/topics/model-folders)）
+
+## 埋め込まれた情報に注意
+
+PNG に埋め込まれたワークフローには、プロンプトやファイル名がそのまま入っています。
+人に見せたくない場合は、埋め込みのない形式に変換するか、保存の設定を見直してください。
+逆に、画像を加工・変換するサービスを通すと、埋め込みが消えることがあります。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="API 形式の JSON を画面で開けば、元のワークフローがそのまま戻る。"
+  right="API 形式にはノードの位置やグループが入っていません。読み込めても、ノードの配置は自動で並べ直されたものになります。開き直したいワークフローは UI 形式で保存しておきます。"
+/>
+
+<Misconception
+  wrong="どの画像からでもワークフローを取り出せる。"
+  right="取り出せるのは、ComfyUI（または対応するツール）がワークフローを埋め込んで保存した画像だけです。JPEG に変換された画像や、SNS で再圧縮された画像では消えていることが多いです。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## 2 つの形式を並べて見る
+
+同じ VAE Decode が、2 つの形式でどう書かれるかを比べます。まず API 形式です。
+
+<ApiJson
+  points={[
+    'キーの "8" がノード ID、class_type がノードの種類です。',
+    'samples と vae は入力の名前で、値が ["ノード ID", 出力番号] の参照になっています。',
+  ]}
+>
+
+```json
+{
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": { "samples": ["3", 0], "vae": ["4", 2] }
+  }
+}
+```
+
+</ApiJson>
+
+UI 形式では、同じノードがおよそ次のように書かれます（一部の項目を省いています）。
+
+```json
+{
+  "nodes": [
+    {
+      "id": 8,
+      "type": "VAEDecode",
+      "pos": [1209, 188],
+      "size": [210, 46],
+      "inputs": [
+        { "name": "samples", "type": "LATENT", "link": 7 },
+        { "name": "vae", "type": "VAE", "link": 8 }
+      ],
+      "outputs": [{ "name": "IMAGE", "type": "IMAGE", "links": [9] }],
+      "widgets_values": []
+    }
+  ],
+  "links": [
+    [7, 3, 0, 8, 0, "LATENT"],
+    [8, 4, 2, 8, 1, "VAE"]
+  ],
+  "groups": [],
+  "version": 0.4
+}
+```
+
+- `nodes` の各要素に位置（`pos`）と大きさ（`size`）が入っています
+- 線は `links` にまとめられ、`[リンク ID, 元のノード, 元の出力番号, 先のノード, 先の入力番号, 型]` の 6 つの値で書かれます
+- ウィジェットの値は `widgets_values` に**並び順で**入ります。名前は付いていません
+
+## PNG の中の置き場所
+
+Save Image は、PNG のテキスト情報（tEXt チャンク）に 2 つの項目を書き込みます。
+
+| 項目名 | 中身 |
+|---|---|
+| `workflow` | UI 形式の JSON（画面で開き直すため） |
+| `prompt` | API 形式の JSON（実行されたそのもの） |
+
+画面に PNG を落としたときは、まず `workflow` を読み、なければ `prompt` から組み立て直します。
+
+</Level>

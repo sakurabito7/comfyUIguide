@@ -1,0 +1,47 @@
+.wrapper {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-5) 0;
+}
+
+.group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.groupTitle {
+  margin: 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--c-text-muted);
+}
+
+.badge[data-kind='input'] {
+  background: var(--c-input);
+}
+
+.badge[data-kind='output'] {
+  background: var(--c-output-text);
+}
+
+.optional {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--c-surface-3);
+  color: var(--c-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.nowrapCell {
+  white-space: nowrap;
+}

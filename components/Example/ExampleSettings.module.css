@@ -1,0 +1,19 @@
+.figure {
+  margin: var(--space-5) 0;
+}
+
+.caption {
+  margin-bottom: var(--space-2);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-text-muted);
+}
+
+.value code {
+  overflow-wrap: anywhere;
+}
+
+.active td {
+  background: var(--c-input-bg);
+  font-weight: 700;
+}

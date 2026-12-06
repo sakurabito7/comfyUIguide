@@ -1,0 +1,166 @@
+---
+title: Load Checkpoint
+englishTitle: Load Checkpoint
+slug: load-checkpoint
+category: basics
+section: loader
+kind: node
+level: 1
+order: 1
+estimatedMinutes: 8
+summary: モデルファイル（チェックポイント）を読み込み、拡散モデル（MODEL）・テキストエンコーダー（CLIP）・VAE の 3 つの部品に分けて出力するノードです。ほぼすべてのワークフローはここから始まります。
+prerequisites:
+  - node-and-link
+related: []
+diagramNode: basics-load-checkpoint
+nodeClass: CheckpointLoaderSimple
+inputs: []
+outputs:
+  - "model: MODEL"
+  - "clip: CLIP"
+  - "vae: VAE"
+widgets:
+  - ckpt_name
+changes: null
+aliases:
+  - チェックポイント
+  - checkpoint
+  - CheckpointLoaderSimple
+  - モデルの読み込み
+  - safetensors
+tags:
+  - ノード
+  - ローダー
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするノードか
+
+画像生成モデルのファイルを読み込むノードです。
+1 つのファイルの中には、役割の違う**3 つの部品**がまとめて入っています。
+Load Checkpoint はそれを取り出して、3 つの出力ソケットに分けて渡します。
+
+| 出力 | 型 | 中身 | 次につなぐ先 |
+|---|---|---|---|
+| MODEL | <Socket type="MODEL" /> | ノイズを取り除いて絵を描く本体 | KSampler |
+| CLIP | <Socket type="CLIP" /> | プロンプトの文字を数値に変える部品 | CLIP Text Encode |
+| VAE | <Socket type="VAE" /> | 潜在画像と普通の画像を行き来させる部品 | VAE Decode |
+
+「チェックポイント」は、学習を途中で保存したファイルを指す言葉から来ています。
+いまは「配布されている 1 つのモデルファイル」くらいの意味で使われています。
+
+## なぜ 3 つに分かれているのか
+
+画像生成は、3 つの部品がそれぞれ別の段階を受け持つ仕組みだからです。
+
+1. CLIP がプロンプトを数値にする
+2. MODEL がその数値を手がかりに、ノイズから絵を描く（潜在画像の上で）
+3. VAE が潜在画像を普通の画像に戻す
+
+出力が分かれているので、「VAE だけ別のファイルに差し替える」「MODEL にだけ LoRA をかける」といった組み替えができます。
+ComfyUI の柔軟さは、この分け方から始まっています。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  widgets={[
+    {
+      name: 'ckpt_name',
+      valueType: '選択肢（ファイル名）',
+      meaning: '読み込むモデルファイル',
+      typical: 'models/checkpoints の中のファイル',
+      example: 'sd_xl_base_1.0.safetensors',
+    },
+  ]}
+  outputs={[
+    { name: 'MODEL', type: 'MODEL', meaning: '拡散モデル（UNet）', connect: 'KSampler の model、LoRA ローダー' },
+    { name: 'CLIP', type: 'CLIP', meaning: 'テキストエンコーダー', connect: 'CLIP Text Encode の clip' },
+    { name: 'VAE', type: 'VAE', meaning: '潜在画像と画像の変換器', connect: 'VAE Decode の vae' },
+  ]}
+/>
+
+入力ソケットはありません。どのファイルを読むかは、ウィジェットで選ぶだけです。
+
+<ExampleSettings highlight="Load Checkpoint" />
+
+## ファイルの置き場所
+
+選択肢に出てくるのは、ComfyUI のフォルダの中の `models/checkpoints` に置いたファイルです。
+ファイルを置いたあとで一覧に出てこないときは、画面を再読み込みしてください。
+
+拡張子は `.safetensors` を選んでください。
+古い `.ckpt` 形式は、読み込むときに中の Python コードが実行される可能性があり、配布元を信用できない場合は危険です。
+
+## モデルの系統をそろえる
+
+チェックポイントには SD1.5・SDXL などの**系統**があります。
+系統によって、適した解像度や組み合わせてよい LoRA・ControlNet が変わります。
+
+- 作例の SDXL は 1024 × 1024 前後で学習されています。SD1.5 は 512 × 512 前後です
+- LoRA や ControlNet は、同じ系統のモデル用のものしか使えません
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="チェックポイントの中身は、絵を描くモデル 1 つだけである。"
+  right="多くのチェックポイントには MODEL・CLIP・VAE の 3 つが入っています。Load Checkpoint は、それを 3 つの出力に分けて渡しているだけです。"
+/>
+
+<Misconception
+  wrong="生成のたびに、モデルファイルを毎回読み直している。"
+  right="ComfyUI は前回と同じ入力のノードを実行し直しません。ckpt_name を変えない限り、2 回目からは読み込み済みのモデルがそのまま使われます。"
+/>
+
+<Misconception
+  wrong="どのモデルファイルも Load Checkpoint で読める。"
+  right="拡散モデルだけを配布しているファイル（Flux など）は、CLIP や VAE が入っていません。その場合は Load Diffusion Model・Load CLIP・Load VAE のように、部品ごとのローダーで別々に読み込みます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    'class_type の CheckpointLoaderSimple が、このノードの内部名です。画面の表示名（Load Checkpoint）とは違います。',
+    '入力は ckpt_name の 1 つだけで、ファイル名の文字列がそのまま入ります。',
+    '出力は番号で参照されます。他のノードからは ["4", 0] が MODEL、["4", 1] が CLIP、["4", 2] が VAE です。',
+  ]}
+>
+
+```json
+{
+  "4": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_base_1.0.safetensors"
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 出力の中身
+
+3 つの出力は、どれも重みの数値そのものではなく、**重みを持ったオブジェクト**です。
+
+- <Socket type="MODEL" /> は `ModelPatcher` という包みです。中に拡散モデルの重みと、「あとから足す変更（パッチ）」の一覧を持っています。LoRA ローダーは重みを書き換えるのではなく、このパッチの一覧に足した新しい包みを返します
+- <Socket type="CLIP" /> は、トークナイザー（文字を区切る部品）とテキストエンコーダーの組です。SDXL では 2 つのテキストエンコーダー（CLIP-L と OpenCLIP bigG）が入っています
+- <Socket type="VAE" /> は、エンコーダー（画像 → 潜在画像）とデコーダー（潜在画像 → 画像）の組です
+
+パッチの仕組みのおかげで、同じ MODEL から LoRA の有無を変えた 2 本の流れを作っても、
+重みのコピーを 2 つ持たずに済みます。重みが GPU に載るのは、KSampler が実際に使うときです。
+
+</Level>

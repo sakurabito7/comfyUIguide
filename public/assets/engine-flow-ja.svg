@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="engine-flow"
+     width="1840" height="980" viewBox="0 0 1840 980"
+     aria-labelledby="engine-flow-title engine-flow-desc">
+  <title id="engine-flow-title">ComfyUI の仕組み</title>
+  <desc id="engine-flow-desc">ブラウザで組んだグラフが、キューに入り、出力ノードから逆にたどって必要なノードだけが選ばれ、キャッシュを確かめながら実行され、結果が出力ノードから画面へ返る流れを示す図。値を変えるともう一度この流れを通ります。下の2つの枠は、グラフを作る部品と、ディスク上のファイルです。左から右へ読みます。各ブロックは解説ページへ移動できます。</desc>
+
+  <defs>
+    <linearGradient id="engine-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#eff2f7"/>
+    </linearGradient>
+    <filter id="engine-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#213555" flood-opacity=".13"/>
+    </filter>
+    <marker id="engine-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e"/></marker>
+    <marker id="engine-arrow-file" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a15c16"/></marker>
+    <marker id="engine-arrow-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#52647c"/></marker>
+    <style>
+      #engine-flow .title{font:700 38px system-ui,sans-serif;fill:#14243c}
+      #engine-flow .subtitle{font:500 17px system-ui,sans-serif;fill:#52647c}
+      #engine-flow .node-title{font:700 17px system-ui,sans-serif;fill:#172840;text-anchor:middle}
+      #engine-flow .node-sub{font:500 13px system-ui,sans-serif;fill:#52647c;text-anchor:middle}
+      #engine-flow .small{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #engine-flow .side{font:700 13px system-ui,sans-serif;fill:#0f766e}
+      #engine-flow .panel-label{font:700 15px system-ui,sans-serif;fill:#52647c}
+      #engine-flow .step{font:700 14px system-ui,sans-serif;fill:#0f766e}
+      #engine-flow .loop-label{font:700 14px system-ui,sans-serif;fill:#52647c}
+      #engine-flow .arrow{fill:none;stroke:#0f766e;stroke-width:2.5;marker-end:url(#engine-arrow)}
+      #engine-flow .arrow.file{stroke:#a15c16;marker-end:url(#engine-arrow-file)}
+      #engine-flow .loop,#engine-flow .loop-tick{fill:none;stroke:#52647c;stroke-width:3;stroke-dasharray:9 6;marker-end:url(#engine-arrow-loop)}
+      #engine-flow .loop-tick{stroke-dasharray:none}
+      #engine-flow .node{filter:url(#engine-shadow);stroke-width:2;transition:stroke .15s,stroke-width .15s}
+      #engine-flow .node-link{cursor:pointer}
+      #engine-flow .node-link:hover .node,
+      #engine-flow .node-link:focus .node,
+      #engine-flow .node-link:focus-visible .node{stroke:#0f62fe;stroke-width:4}
+      #engine-flow .node-link:focus{outline:none}
+      #engine-flow .node-link.is-active .node{stroke:#0f62fe;stroke-width:5}
+      @media (prefers-reduced-motion: reduce){ #engine-flow .node{transition:none} }
+    </style>
+  </defs>
+
+  <rect width="1840" height="980" fill="url(#engine-bg)"/>
+  <text class="title" x="80" y="62">ComfyUI の仕組み</text>
+  <text class="subtitle" x="80" y="94">左から右へ読みます。実行ボタンを押すと、グラフがサーバーへ送られ、必要なノードだけが実行されて結果が画面に返ります。</text>
+
+  <!-- どこで動くか -->
+  <text class="side" x="90" y="244">ブラウザ（画面）</text>
+  <text class="side" x="546" y="244">サーバー（ComfyUI 本体・Python）</text>
+
+  <!-- 上段: 実行の流れ -->
+  <a class="node-link" href="/topics/node-and-link" aria-label="グラフを組む ノードを置いて線でつなぐ（解説を開く）" tabindex="0"
+     data-node-id="engine-graph" data-slug="node-and-link" data-section="graph" data-flow-order="1">
+    <rect class="node" x="80" y="258" width="340" height="84" rx="16" fill="#dceefb" stroke="#1665a8"/>
+    <text class="node-title" x="250" y="293">グラフを組む</text>
+    <text class="node-sub" x="250" y="316">ノードを置いて線でつなぐ</text>
+  </a>
+
+  <a class="node-link" href="/topics/queue-and-execution" aria-label="キューに入れる 検証し、出力ノードから逆にたどる（解説を開く）" tabindex="0"
+     data-node-id="engine-queue" data-slug="queue-and-execution" data-section="execution" data-flow-order="2">
+    <rect class="node" x="536" y="258" width="340" height="84" rx="16" fill="#e4f2f0" stroke="#0f766e"/>
+    <text class="node-title" x="706" y="293">キューに入れる</text>
+    <text class="node-sub" x="706" y="316">検証し、出力ノードから逆にたどる</text>
+  </a>
+
+  <a class="node-link" href="/topics/execution-cache" aria-label="キャッシュを見て実行 変わったノードから先だけ動かす（解説を開く）" tabindex="0"
+     data-node-id="engine-cache" data-slug="execution-cache" data-section="execution" data-flow-order="3">
+    <rect class="node" x="992" y="258" width="340" height="84" rx="16" fill="#e4f2f0" stroke="#0f766e"/>
+    <text class="node-title" x="1162" y="293">キャッシュを見て実行</text>
+    <text class="node-sub" x="1162" y="316">変わったノードから先だけ動かす</text>
+  </a>
+
+  <a class="node-link" href="/topics/output-nodes" aria-label="出力ノードが結果を返す 保存・プレビューを画面に表示（解説を開く）" tabindex="0"
+     data-node-id="engine-output" data-slug="output-nodes" data-section="execution" data-flow-order="4">
+    <rect class="node" x="1448" y="258" width="340" height="84" rx="16" fill="#e4f2f0" stroke="#0f766e"/>
+    <text class="node-title" x="1618" y="293">出力ノードが結果を返す</text>
+    <text class="node-sub" x="1618" y="316">保存・プレビューを画面に表示</text>
+  </a>
+
+  <!-- 実行の流れの線（終点は箱の辺の 5px 手前） -->
+  <path class="arrow" d="M420 300 H531"/>
+  <text class="step" x="430" y="288">実行ボタン</text>
+  <path class="arrow" d="M876 300 H987"/>
+  <text class="step" x="886" y="288">必要な分</text>
+  <path class="arrow" d="M1332 300 H1443"/>
+  <text class="step" x="1342" y="288">結果</text>
+
+  <!-- 値を変えてもう一度（上を戻る。太さ 3 → はみ出し 6px） -->
+  <path class="loop" d="M1618 258 V180 H250 V252"/>
+  <path class="loop-tick" d="M944 180 H924"/>
+  <text class="loop-label" x="954" y="170">値を変えて、もう一度実行</text>
+
+  <!-- 下段1: グラフを作る部品 -->
+  <rect x="80" y="420" width="830" height="200" rx="20" fill="#f5f9fd" stroke="#c9d9ea" stroke-width="2"/>
+  <text class="panel-label" x="104" y="450">グラフを作る部品（画面の上で）</text>
+
+  <a class="node-link" href="/topics/data-types" aria-label="データ型とソケット 同じ型どうしだけつながる（解説を開く）" tabindex="0"
+     data-node-id="engine-types" data-slug="data-types" data-section="graph" data-flow-order="5">
+    <rect class="node" x="110" y="476" width="240" height="84" rx="16" fill="#ffffff" stroke="#1665a8"/>
+    <text class="node-title" x="230" y="511">データ型とソケット</text>
+    <text class="node-sub" x="230" y="534">同じ型どうしだけつながる</text>
+  </a>
+
+  <a class="node-link" href="/topics/widgets-and-inputs" aria-label="ウィジェットと入力 手で入れる値と線で来る値（解説を開く）" tabindex="0"
+     data-node-id="engine-widgets" data-slug="widgets-and-inputs" data-section="graph" data-flow-order="6">
+    <rect class="node" x="375" y="476" width="240" height="84" rx="16" fill="#ffffff" stroke="#1665a8"/>
+    <text class="node-title" x="495" y="511">ウィジェットと入力</text>
+    <text class="node-sub" x="495" y="534">手で入れる値と線で来る値</text>
+  </a>
+
+  <a class="node-link" href="/topics/organizing-graphs" aria-label="グラフを整理する グループ・Reroute・サブグラフ（解説を開く）" tabindex="0"
+     data-node-id="engine-organize" data-slug="organizing-graphs" data-section="graph" data-flow-order="7">
+    <rect class="node" x="640" y="476" width="240" height="84" rx="16" fill="#ffffff" stroke="#1665a8"/>
+    <text class="node-title" x="760" y="511">グラフを整理する</text>
+    <text class="node-sub" x="760" y="534">グループ・Reroute・サブグラフ</text>
+  </a>
+
+  <!-- 下段2: ディスク上のファイル -->
+  <rect x="80" y="680" width="1730" height="180" rx="20" fill="#fdf6ec" stroke="#ecd3b0" stroke-width="2"/>
+  <text class="panel-label" x="104" y="710">ディスク上のファイル（ComfyUI のフォルダ）</text>
+
+  <a class="node-link" href="/topics/workflow-files" aria-label="ワークフローの保存形式 JSON・API 形式・PNG への埋め込み（解説を開く）" tabindex="0"
+     data-node-id="engine-workflow-files" data-slug="workflow-files" data-section="files" data-flow-order="8">
+    <rect class="node" x="110" y="736" width="340" height="84" rx="16" fill="#ffffff" stroke="#a15c16"/>
+    <text class="node-title" x="280" y="771">ワークフローの保存形式</text>
+    <text class="node-sub" x="280" y="794">JSON・API 形式・PNG への埋め込み</text>
+  </a>
+
+  <a class="node-link" href="/topics/model-folders" aria-label="モデルファイルの置き場所 models/ の下の種類別フォルダ（解説を開く）" tabindex="0"
+     data-node-id="engine-model-folders" data-slug="model-folders" data-section="files" data-flow-order="9">
+    <rect class="node" x="992" y="736" width="340" height="84" rx="16" fill="#ffffff" stroke="#a15c16"/>
+    <text class="node-title" x="1162" y="771">モデルファイルの置き場所</text>
+    <text class="node-sub" x="1162" y="794">models/ の下の種類別フォルダ</text>
+  </a>
+
+  <a class="node-link" href="/topics/custom-nodes" aria-label="カスタムノード custom_nodes/ に足すと種類が増える（解説を開く）" tabindex="0"
+     data-node-id="engine-custom-nodes" data-slug="custom-nodes" data-section="files" data-flow-order="10">
+    <rect class="node" x="1448" y="736" width="340" height="84" rx="16" fill="#ffffff" stroke="#a15c16"/>
+    <text class="node-title" x="1618" y="771">カスタムノード</text>
+    <text class="node-sub" x="1618" y="794">custom_nodes/ に足すと種類が増える</text>
+  </a>
+
+  <!-- ファイルから実行へ（実行のときに読み込まれる） -->
+  <path class="arrow file" d="M1162 736 V347"/>
+  <text class="small" x="1010" y="470">モデルを読み込む</text>
+  <path class="arrow file" d="M1618 736 V650 H1250 V347"/>
+  <text class="small" x="1264" y="638">ノードの処理（Python）を足す</text>
+
+  <!-- 凡例 -->
+  <rect x="80" y="890" width="1730" height="56" rx="10" fill="#e6edf6"/>
+  <text class="small" x="100" y="914">線：緑＝実行の流れ ／ 茶＝ファイルから読み込まれるもの ／ 灰色の破線＝値を変えてもう一度実行するときに戻る道</text>
+  <text class="small" x="100" y="936">矢じりの向きに左から右へ進みます。上の段が実行の流れ、下の 2 つの枠は流れを支える部品とファイルです。ブロックをクリックすると解説ページへ移動します。</text>
+</svg>

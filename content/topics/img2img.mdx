@@ -1,0 +1,177 @@
+---
+title: img2img
+englishTitle: Image to Image
+slug: img2img
+category: recipes
+section: change-latent
+kind: workflow
+level: 2
+order: 4
+estimatedMinutes: 10
+summary: 手持ちの画像を出発点にして描き直す方法です。Empty Latent Image の代わりに、Load Image と VAE Encode で画像を潜在画像にして KSampler へ渡し、denoise を 1 より小さくします。変わるのは KSampler の latent_image 入力だけです。
+prerequisites:
+  - denoise
+  - vae-decode
+related:
+  - latent-space
+  - empty-latent-image
+diagramNode: recipes-img2img
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: LATENT
+aliases:
+  - image to image
+  - i2i
+  - 画像から画像
+  - VAE Encode
+  - VAEEncode
+  - Load Image
+tags:
+  - ワークフロー
+  - 潜在画像
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするテクニックか
+
+白紙からではなく、**手持ちの画像を下書きにして描き直す**方法です。
+写真をイラスト風にする、ラフな絵を仕上げる、構図はそのままで雰囲気だけ変える、といった使い方をします。
+
+## 作り替えるのは LATENT だけ
+
+KSampler の 4 つの入力のうち、作り替えるのは **latent_image**（<Socket type="LATENT" />）だけです。
+
+| 既定のワークフロー | img2img |
+|---|---|
+| Empty Latent Image（中身が 0 の潜在画像） | **Load Image → VAE Encode**（画像を潜在画像にしたもの） |
+| denoise = 1.0 | **denoise を 1 より小さく**（例: 0.5〜0.7） |
+
+MODEL・CLIP Text Encode・VAE Decode・Save Image はそのままです。
+KSampler も同じノードで、denoise の値を変えるだけです。
+
+## なぜ denoise を下げるのか
+
+KSampler は描き始める前に、潜在画像へノイズを加えます。
+denoise = 1.0 では元の画像が見えなくなるまでノイズを加えるので、白紙から描くのと同じになります。
+denoise を下げると、**元の画像が少し残る量だけノイズを加えて、そこから描き直す**ことになります（[denoise](/topics/denoise)）。
+
+</Level>
+
+<Level n={2}>
+
+## 追加するノード
+
+| ノード | 入力 | 出力 | 役割 |
+|---|---|---|---|
+| Load Image | （ファイルを選ぶ） | <Socket type="IMAGE" />・<Socket type="MASK" /> | `input` フォルダの画像を読み込む |
+| VAE Encode | pixels: <Socket type="IMAGE" />・vae: <Socket type="VAE" /> | <Socket type="LATENT" /> | 画像を潜在画像に変える（VAE Decode の逆） |
+
+VAE Encode の vae には、Load Checkpoint の VAE をつなぎます。VAE Decode と同じ VAE です。
+出てきた LATENT を、KSampler の latent_image につなぎます。Empty Latent Image は外して構いません。
+
+## denoise の目安
+
+<IllustrativeValues />
+
+| denoise | 結果の傾向 |
+|---|---|
+| 0.2〜0.4 | 色や質感が少し変わる程度。構図も細部もほぼ元のまま |
+| 0.5〜0.7 | 構図と大まかな色は残り、描き込みや画風が変わる |
+| 0.8〜0.9 | 構図の名残くらいが残り、多くが描き直される |
+| 1.0 | 元の画像はほとんど効かない（txt2img と同じ） |
+
+プロンプトには、**描き直したあとの絵**を書きます。
+元の画像と食い違う内容を書くほど、高い denoise が必要になります。
+
+## 画像の大きさ
+
+潜在画像の大きさは、読み込んだ画像の大きさで決まります（縦横 1/8）。
+Empty Latent Image の幅・高さの欄はもう使われません。
+大きすぎる写真をそのまま入れると時間とメモリを多く使い、モデルが学習した大きさから離れて崩れやすくなります。
+Upscale Image（ImageScale）などで、学習した大きさの近くへ縮めてから VAE Encode に渡してください。
+
+<ExampleSettings highlight="KSampler" />
+
+作例の設定のうち、変えるのは denoise だけです（例: 0.6）。seed・steps・cfg・サンプラーはそのまま使えます。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="img2img は、専用の別の KSampler を使う。"
+  right="同じ KSampler です。latent_image に入れるものが「0 の潜在画像」から「画像を変換した潜在画像」に変わり、denoise を下げるだけです。"
+/>
+
+<Misconception
+  wrong="denoise を下げれば、steps の回数分しっかり描き直してくれる。"
+  right="KSampler は denoise に合わせて予定表の後ろのほうだけを使います。描き直しの大きさを決めるのは denoise で、steps は細かさを決めます。"
+/>
+
+<Misconception
+  wrong="VAE Encode に通すだけで、元の画像と全く同じ潜在画像になる。"
+  right="VAE の変換は完全には元に戻りません。denoise をかなり低くしても、細部はわずかに変わります。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+既定のワークフローから変わる部分だけを示します。
+
+<ApiJson
+  points={[
+    '"10" の LoadImage が画像を読み、"11" の VAEEncode が ["10", 0]（IMAGE）と ["4", 2]（VAE）から潜在画像を作ります。',
+    'KSampler の latent_image が ["5", 0]（Empty Latent Image）から ["11", 0] に変わっています。',
+    'denoise が 1.0 から 0.6 に変わっています。それ以外の入力は既定のワークフローと同じです。',
+  ]}
+>
+
+```json
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "sketch.png" }
+  },
+  "11": {
+    "class_type": "VAEEncode",
+    "inputs": { "pixels": ["10", 0], "vae": ["4", 2] }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["11", 0],
+      "seed": 42,
+      "steps": 25,
+      "cfg": 7.0,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 0.6
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 中で起きていること
+
+VAE Encode は、<Socket type="IMAGE" />（[枚数, 高さ, 幅, 色] で 0〜1）を
+VAE のエンコーダーに通して、<Socket type="LATENT" />（[枚数, 4, 高さ ÷ 8, 幅 ÷ 8]）にします。
+潜在画像は 8 ピクセルを 1 マスにまとめるので、幅や高さが 8 の倍数でない画像は、端がそろえられることがあります（扱いは版によって違います）。
+
+KSampler は denoise が 1 未満のとき、予定表（sigmas）の後ろの部分だけを使います。
+そのため最初に加えるノイズは、予定表の途中の量になり、元の潜在画像が透けて見える状態から描き始めます。
+Empty Latent Image（中身が 0）でも同じ仕組みは動きますが、下書きが何もないので、低い denoise では描きかけの絵になります。
+
+</Level>

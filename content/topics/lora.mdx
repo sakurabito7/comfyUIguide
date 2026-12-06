@@ -1,0 +1,195 @@
+---
+title: LoRA
+englishTitle: LoRA (Low-Rank Adaptation)
+slug: lora
+category: recipes
+section: change-model
+kind: node
+level: 2
+order: 1
+estimatedMinutes: 12
+summary: 小さな追加学習ファイル（LoRA）を、読み込んだモデルに重ねて画風やキャラクターを足すテクニックです。KSampler に渡す MODEL（と CLIP Text Encode に渡す CLIP）を書き換えます。Load Checkpoint のすぐ後ろに LoraLoader を挟むだけで使えます。
+prerequisites:
+  - load-checkpoint
+  - ksampler
+related:
+  - model-folders
+  - model-families
+diagramNode: recipes-lora
+nodeClass: LoraLoader
+inputs:
+  - "model: MODEL"
+  - "clip: CLIP"
+outputs:
+  - "model: MODEL"
+  - "clip: CLIP"
+widgets:
+  - lora_name
+  - strength_model
+  - strength_clip
+changes: MODEL
+aliases:
+  - ロラ
+  - LoraLoader
+  - Load LoRA
+  - Load LoRA (Model and CLIP)
+  - 追加学習
+  - トリガーワード
+tags:
+  - 応用
+  - MODEL を変える
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするテクニックか
+
+LoRA は、大きなモデル全体を学習し直す代わりに、**差分だけを小さなファイルに学習したもの**です。
+特定の画風・キャラクター・服装などを覚えさせたファイルが多く配布されています。
+ファイルの大きさは数 MB〜数百 MB で、数 GB あるチェックポイントよりずっと小さくなります。
+
+LoraLoader ノードは、このファイルを読んで、モデルに差分を**重ねて**返します。
+
+## KSampler のどの入力を変えるか
+
+変えるのは <Socket type="MODEL" /> です。多くの LoRA は <Socket type="CLIP" /> にも差分を持っているので、CLIP も一緒に書き換えます。
+
+```
+Load Checkpoint ─MODEL─▶ LoraLoader ─MODEL─▶ KSampler
+                ─CLIP──▶ LoraLoader ─CLIP──▶ CLIP Text Encode（ポジティブ・ネガティブ）
+```
+
+KSampler・Empty Latent Image・VAE Decode は何も変わりません。
+「描き手（MODEL）だけを入れ替える」のが LoRA です。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  inputs={[
+    { name: 'model', type: 'MODEL', meaning: '差分を重ねる元のモデル', connect: 'Load Checkpoint、別の LoraLoader' },
+    { name: 'clip', type: 'CLIP', meaning: '差分を重ねる元のテキストエンコーダー', connect: 'Load Checkpoint、別の LoraLoader' },
+  ]}
+  widgets={[
+    { name: 'lora_name', valueType: '選択肢（ファイル名）', meaning: '重ねる LoRA ファイル', typical: 'models/loras の中のファイル' },
+    { name: 'strength_model', valueType: '小数', meaning: 'MODEL に重ねる強さ', typical: '0.5〜1.0' },
+    { name: 'strength_clip', valueType: '小数', meaning: 'CLIP に重ねる強さ', typical: '0.5〜1.0' },
+  ]}
+  outputs={[
+    { name: 'MODEL', type: 'MODEL', meaning: '差分を重ねたモデル', connect: 'KSampler の model、次の LoraLoader' },
+    { name: 'CLIP', type: 'CLIP', meaning: '差分を重ねたテキストエンコーダー', connect: 'CLIP Text Encode の clip、次の LoraLoader' },
+  ]}
+/>
+
+## つなぎ方
+
+既定のワークフローに対して、線を 3 本つなぎ替えるだけです。
+
+1. Load Checkpoint の MODEL と CLIP を、LoraLoader の model と clip へ
+2. LoraLoader の MODEL を KSampler の model へ
+3. LoraLoader の CLIP を、**2 つの** CLIP Text Encode の clip へ
+
+3 で片方の CLIP Text Encode だけをつなぎ替え忘れると、ポジティブとネガティブで違う CLIP を使うことになり、LoRA の効き方が不自然になります。
+
+<ExampleSettings highlight="Load Checkpoint" />
+
+作例に LoRA を足す場合も、上の設定は変えずに LoraLoader を 1 つ挟むだけです。
+
+## 強さの決め方
+
+- まず配布元が勧める値で試し、効きすぎるなら下げます。1.0 を大きく超えると絵が崩れやすくなります
+- CLIP だけ・MODEL だけを弱めることもできます。CLIP の差分を使わない LoRA には、MODEL だけを受け取る LoraLoaderModelOnly ノードもあります（いまの画面では、こちらが「Load LoRA」、MODEL と CLIP の両方を受け取る LoraLoader が「Load LoRA (Model and CLIP)」という表示名です。表示名は版によって変わるので、迷ったら内部名で探してください）
+- 多くの LoRA には**トリガーワード**（学習のときにプロンプトに入れていた語）があります。プロンプトに入れないと効きが弱いことがあります
+
+## 複数の LoRA を重ねる
+
+LoraLoader を数珠つなぎにします。1 つ目の出力 MODEL・CLIP を、2 つ目の入力へつなぐだけです。
+重ねるほど互いに干渉しやすいので、それぞれの強さを少し下げるのが目安です。
+
+## 系統をそろえる
+
+LoRA は、学習に使ったモデルの系統（SD1.5・SDXL・Flux など）でしか使えません。
+系統の違う LoRA を読むと、多くの場合は「一部の重みが見つからない」という警告が出て効きません。
+系統ごとの違いは [モデル系統ごとの違い](/topics/model-families) を見てください。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="LoraLoader は、モデルファイルの重みを書き換えて保存する。"
+  right="ファイルは書き換えません。メモリ上のモデルに「重ねる差分」の情報を足した新しい MODEL を返すだけです。LoraLoader を外せば元のモデルに戻ります。"
+/>
+
+<Misconception
+  wrong="LoRA の効果は、プロンプトに LoRA の名前を書くと発動する。"
+  right="ComfyUI では、LoraLoader ノードをつないだ時点で効きます。プロンプトに書くのはトリガーワード（学習時の語）で、ファイル名を書く書き方は別のツールの記法です。"
+/>
+
+<Misconception
+  wrong="strength を 2 倍にすれば、効果もきれいに 2 倍になる。"
+  right="差分を何倍で足すかが変わるだけで、効き方は比例しません。上げすぎると色や形が崩れます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    'LoraLoader（ノード 10）は、Load Checkpoint（ノード 4）の MODEL（0 番）と CLIP（1 番）を受け取ります。',
+    'KSampler の model は ["4", 0] から ["10", 0] に、2 つの CLIP Text Encode の clip は ["4", 1] から ["10", 1] に変わります。変わるのはこの参照だけです。',
+    'LoRA のファイル名と強さは、ウィジェットの値としてそのまま入ります。',
+  ]}
+>
+
+```json
+{
+  "10": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "model": ["4", 0],
+      "clip": ["4", 1],
+      "lora_name": "example_style.safetensors",
+      "strength_model": 0.8,
+      "strength_clip": 0.8
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": { "clip": ["10", 1], "text": "..." }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": { "model": ["10", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["5", 0] }
+  }
+}
+```
+
+</ApiJson>
+
+## 差分の正体
+
+モデルの中には、大きな重みの表（行列）がたくさんあります。LoRA は、その一部の表 <code>W</code> への差分を、
+**細長い 2 枚の表の掛け算**で表します。
+
+```
+W' = W + strength × (B × A)
+```
+
+<code>W</code> が 1280 × 1280 なら、<code>A</code> は 16 × 1280、<code>B</code> は 1280 × 16 のような形です（16 がランク）。
+2 枚合わせても元の表の数パーセントの大きさで済むので、ファイルが小さくなります。
+実際には、学習時の設定（alpha ÷ ランク）による倍率もかかります。
+
+ComfyUI では、この差分を MODEL（ModelPatcher）の**パッチの一覧**に登録するだけで、元の重みはそのままです。
+重みに足し込まれるのは、KSampler が実際にモデルを使うときです。
+同じ Load Checkpoint から「LoRA あり」と「LoRA なし」の 2 本の流れを作っても、元の重みのコピーは 1 つで済みます。
+
+</Level>

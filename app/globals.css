@@ -1,0 +1,256 @@
+/*
+ * デザイントークン
+ * カテゴリの色（図の帯・バッジ・小地図で共通）
+ *   青   #1665a8 = 基本ワークフロー（中核の処理）
+ *   緑   #0f766e = 仕組み（実行エンジン）
+ *   紫   #6941c6 = サンプリング（KSampler の中身）
+ *   橙   #a15c16 = 応用
+ * データ型の色は data/socket-types.ts で管理する（ここには置かない）。
+ *
+ * 色は必ず変数経由で参照する。ダークモードは :root[data-theme="dark"] と
+ * prefers-color-scheme の2箇所で同じ変数を再定義するだけで実現できる設計。
+ */
+
+:root {
+  /* --- カテゴリ色 --- */
+  --c-basics: #1665a8;
+  --c-basics-weak: #e3f0fa;
+  --c-basics-border: #79a9cd;
+  --c-engine: #0f766e;
+  --c-engine-weak: #e4f2f0;
+  --c-engine-border: #68b3aa;
+  --c-sampling: #6941c6;
+  --c-sampling-weak: #efe9fd;
+  --c-sampling-border: #a48adf;
+  --c-recipes: #a15c16;
+  --c-recipes-weak: #fff0d8;
+  --c-recipes-border: #e4a24b;
+
+  /* --- 参照元から引き継いだ区分色（部品の装飾で使用） --- */
+  --c-encoder: #1665a8;
+  --c-encoder-weak: #e3f0fa;
+  --c-encoder-border: #79a9cd;
+  --c-decoder: #6941c6;
+  --c-decoder-weak: #efe9fd;
+  --c-decoder-border: #a48adf;
+  --c-head: #d98219;
+  --c-head-weak: #fff0d8;
+  --c-head-border: #e4a24b;
+  /* 橙は明るく、文字色や白文字の背景に使うとコントラストが足りない。用途別に濃い版を持つ */
+  --c-head-text: #8f5410;
+  --c-head-strong: #a8630f;
+  --c-common: #45a16a;
+  --c-common-weak: #e3f5eb;
+  --c-common-border: #86c7a2;
+  /* 学習カテゴリ（データ・目的関数・最適化・規模・事後学習） */
+  --c-training: #0f766e;
+  --c-training-weak: #e4f2f0;
+  --c-training-border: #68b3aa;
+  /* 推論カテゴリ（生成の流れ・出力の制御・高速化・運用） */
+  --c-inference: #a21a5e;
+  --c-inference-weak: #fbe8f0;
+  --c-inference-border: #d489ac;
+  --c-residual: #a15c16;
+  --c-cross: #7c3aed;
+
+  /* --- 入力 / 出力の色分け（要件8） --- */
+  --c-input: #1665a8;
+  --c-input-bg: #eaf4fb;
+  --c-output: #c2701a;
+  --c-output-text: #8f5410;
+  --c-output-bg: #fdf2e2;
+
+  /* --- 面と文字 --- */
+  --c-bg: #eef3f9;
+  --c-surface: #ffffff;
+  --c-surface-2: #f5f8fc;
+  --c-surface-3: #e6edf6;
+  --c-text: #172840;
+  --c-text-muted: #52647c;
+  --c-text-faint: #5f7086;
+  --c-border: #d4dfeb;
+  --c-border-strong: #b3c4d6;
+  --c-link: #0b53d1;
+  --c-focus: #0f62fe;
+  --c-header-bg: #13243b;
+  --c-header-text: #ffffff;
+  --c-header-sub: #c9d8e8;
+  --c-code-bg: #f4f7fb;
+  --c-warn: #a15c16;
+  --c-warn-bg: #fdf4e6;
+  --c-danger: #b3261e;
+  --c-danger-bg: #fdecea;
+
+  /* --- 図形 --- */
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --shadow-1: 0 1px 2px rgba(30, 52, 79, 0.08);
+  --shadow-2: 0 12px 32px rgba(30, 52, 79, 0.12);
+
+  /* --- 余白 --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* --- レイアウト --- */
+  --w-sidenav: 268px;
+  --w-toc: 240px;
+  --w-content: 780px;
+  --h-header: 60px;
+
+  /* --- 文字 --- */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans',
+    'Noto Sans JP', Meiryo, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas,
+    'Noto Sans Mono', monospace;
+
+  color-scheme: light;
+}
+
+/*
+ * ダークモードは「将来追加可能」な状態にするのが要件。
+ * 変数の上書き先だけ用意し、既定では有効化しない（data-theme="dark" 指定時のみ）。
+ * prefers-color-scheme への自動追随を有効にする場合は下のメディアクエリを
+ * :root:not([data-theme="light"]) 付きで解禁する。
+ */
+:root[data-theme='dark'] {
+  --c-basics-weak: #10283c;
+  --c-engine-weak: #0d2b28;
+  --c-sampling-weak: #241a3d;
+  --c-recipes-weak: #3a2a10;
+  --c-encoder-weak: #10283c;
+  --c-decoder-weak: #241a3d;
+  --c-head-weak: #3a2a10;
+  --c-common-weak: #12301f;
+  --c-training-weak: #0d2b28;
+  --c-inference-weak: #2e1020;
+  --c-input-bg: #12293b;
+  --c-output-bg: #37280f;
+
+  --c-bg: #0e1622;
+  --c-surface: #16202f;
+  --c-surface-2: #1b2637;
+  --c-surface-3: #223043;
+  --c-text: #e6edf6;
+  --c-text-muted: #a3b4c8;
+  --c-text-faint: #93a5ba;
+  --c-border: #2c3a4e;
+  --c-border-strong: #3d4f67;
+  --c-link: #79b3ff;
+  --c-focus: #79b3ff;
+  --c-header-bg: #0a1220;
+  --c-code-bg: #111b28;
+  --c-warn-bg: #33270f;
+  --c-danger-bg: #3a1a17;
+
+  color-scheme: dark;
+}
+
+/* 900px 未満ではヘッダーのメニューがロゴの下に回り、ヘッダーが高くなる */
+@media (max-width: 900px) {
+  :root {
+    --h-header: 100px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* 見出しへアンカー移動したときヘッダーに隠れないようにする */
+  scroll-padding-top: calc(var(--h-header) + var(--space-5));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--c-bg);
+  color: var(--c-text);
+  line-height: 1.8;
+  -webkit-text-size-adjust: 100%;
+}
+
+a {
+  color: var(--c-link);
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.45;
+  color: var(--c-text);
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+:not(pre) > code {
+  padding: 0.12em 0.36em;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-3);
+  word-break: break-word;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+/* 読み上げ専用テキスト */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* キーボード利用者向けの本文スキップリンク */
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -60px;
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-link);
+  transition: top 0.15s;
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}

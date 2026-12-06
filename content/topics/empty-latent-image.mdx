@@ -1,0 +1,155 @@
+---
+title: Empty Latent Image
+englishTitle: Empty Latent Image
+slug: empty-latent-image
+category: basics
+section: latent
+kind: node
+level: 1
+order: 4
+estimatedMinutes: 8
+summary: 絵を描き始めるための「白紙の潜在画像」を作るノードです。ここで決めた幅・高さ・枚数が、最終的な画像の大きさと枚数になります。中身はすべて 0 で、ノイズは KSampler が加えます。
+prerequisites:
+  - load-checkpoint
+related: []
+diagramNode: basics-empty-latent
+nodeClass: EmptyLatentImage
+inputs: []
+outputs:
+  - "latent: LATENT"
+widgets:
+  - width
+  - height
+  - batch_size
+changes: null
+aliases:
+  - 潜在画像
+  - latent
+  - 解像度
+  - 画像サイズ
+  - バッチ
+  - EmptyLatentImage
+tags:
+  - ノード
+  - 潜在画像
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするノードか
+
+KSampler が絵を描くための**キャンバス**を用意するノードです。
+
+ただし、このキャンバスは普通の画像ではなく**潜在画像**（<Socket type="LATENT" />）です。
+潜在画像は、画像を縦横 1/8 に縮め、色の 3 チャンネルの代わりに 4 チャンネルの数値で表した「圧縮された画像」です。
+拡散モデルは画像を直接ではなく、この小さな潜在画像の上で描きます。そのほうが計算がずっと軽いからです。
+
+作例の 1024 × 1024 の画像なら、潜在画像は 128 × 128 です。
+
+## ここで決まること
+
+- **幅と高さ**：完成した画像の大きさになります
+- **batch_size**：一度に何枚作るかです
+
+画像の大きさを変えたいときに触るのは、KSampler ではなくこのノードです。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  widgets={[
+    { name: 'width', valueType: '整数（8 の倍数）', meaning: '画像の幅（ピクセル）', typical: 'SDXL は 1024 前後', example: '1024' },
+    { name: 'height', valueType: '整数（8 の倍数）', meaning: '画像の高さ（ピクセル）', typical: 'SDXL は 1024 前後', example: '1024' },
+    { name: 'batch_size', valueType: '整数 1〜', meaning: '一度に作る枚数', typical: '1〜4', example: '1' },
+  ]}
+  outputs={[
+    { name: 'LATENT', type: 'LATENT', meaning: '中身が 0 の潜在画像', connect: 'KSampler の latent_image' },
+  ]}
+/>
+
+<ExampleSettings highlight="Empty Latent Image" />
+
+## 大きさの選び方
+
+モデルは、学習したときの大きさの近くでいちばんうまく描けます。
+
+| モデルの系統 | 基本の大きさ | 縦長・横長の例 |
+|---|---|---|
+| SD1.5 | 512 × 512 | 512 × 768 |
+| SDXL | 1024 × 1024 | 832 × 1216、896 × 1152 |
+
+SDXL は「画素数の合計が 1024 × 1024 くらい」になる組み合わせで学習されています。
+大きすぎる値にすると、人や物が 2 つ重なる・繰り返すといった崩れ方をしやすくなります。
+大きな画像が欲しいときは、まず学習した大きさで作り、あとから拡大します（[Hires fix](/recipes)）。
+
+## batch_size と seed
+
+batch_size を 4 にすると、1 回の実行で 4 枚が同時に作られます。
+4 枚はそれぞれ違う絵になります。KSampler の seed から、1 枚ずつ違うノイズが作られるためです。
+同時に作るぶん、GPU のメモリを多く使います。メモリが足りないときは、batch_size を 1 にして回数を重ねてください。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="Empty Latent Image は、ノイズの入った潜在画像を作る。"
+  right="中身はすべて 0 です。ノイズを加えるのは KSampler で、seed からノイズを作ります。同じ Empty Latent Image でも、seed を変えれば違う絵になるのはこのためです。"
+/>
+
+<Misconception
+  wrong="幅と高さは、あとで VAE Decode が好きな大きさに直してくれる。"
+  right="VAE Decode は潜在画像を 8 倍にするだけです。ここで決めた大きさが、そのまま完成画像の大きさになります。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    '入力は 3 つのウィジェットの値だけで、他のノードからの線はありません。',
+    'KSampler の latent_image が ["5", 0] でこの出力を参照します。',
+  ]}
+>
+
+```json
+{
+  "5": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## LATENT の中身
+
+<Socket type="LATENT" /> の実体は、`samples` というキーに数値の配列（Tensor）を入れた**辞書**です。
+作例では、配列の形は次のとおりです。
+
+<p>
+  <code>{EXAMPLE_LATENT_SHAPE}</code> ＝ [枚数, チャンネル, 高さ ÷ 8, 幅 ÷ 8]
+</p>
+
+辞書になっているのは、配列のほかに情報を添えられるようにするためです。
+たとえばインペイントでは `noise_mask`（どこを描き直すか）が加わります。
+
+チャンネル数の 4 は、SD1.5 と SDXL の VAE の決まりです。
+SD3 や Flux の VAE は 16 チャンネルなので、専用の EmptySD3LatentImage を使うのが基本です。
+（中身がすべて 0 の潜在画像に限っては、KSampler がモデルに合わせてチャンネル数を直す版もあります。）
+ただし、描き終えた潜在画像を系統の違う VAE で戻すことはできません。形が合わずにエラーになるか、崩れた絵になります。
+
+</Level>

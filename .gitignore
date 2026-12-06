@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+generated/
+*.tsbuildinfo
+.DS_Store
+test-results/
+playwright-report/
+
+# エージェント用の一時 worktree
+.claude/worktrees/
+
+# Wrangler / OpenNext（自動検出が生成する可能性があるため除外）
+.wrangler/
+.dev.vars*
+.open-next/

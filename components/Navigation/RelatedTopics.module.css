@@ -1,0 +1,47 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-decoration: none;
+  align-content: start;
+}
+
+.card:hover {
+  border-color: var(--c-link);
+}
+
+.card :global(.section-badge) {
+  justify-self: start;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.english {
+  color: var(--c-text-faint);
+  font-size: 11px;
+}
+
+.summary {
+  margin-top: 4px;
+  color: var(--c-text-muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+}

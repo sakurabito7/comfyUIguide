@@ -1,0 +1,171 @@
+---
+title: サンプラーとスケジューラー
+englishTitle: Samplers and Schedulers
+slug: samplers-and-schedulers
+category: sampling
+section: schedule
+kind: concept
+level: 2
+order: 5
+estimatedMinutes: 12
+summary: sampler_name は「1 歩をどう計算して進むか」、scheduler は「予定表（sigmas）で、どの段階にどれだけ歩幅を割り振るか」を決めます。同じ steps でも、組み合わせで質感と必要な回数が変わります。
+prerequisites:
+  - steps
+  - cfg
+related:
+  - custom-sampling
+diagramNode: sampling-step
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - サンプラー
+  - sampler
+  - sampler_name
+  - スケジューラー
+  - scheduler
+  - euler
+  - dpmpp_2m
+  - karras
+  - ancestral
+tags:
+  - 概念
+  - スケジュール
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+KSampler には、進め方を決める選択肢が 2 つあります。
+
+| ウィジェット | 決めること | たとえるなら |
+|---|---|---|
+| sampler_name | 1 歩をどう計算して進むか | 歩き方（一歩ずつ確かめるか、勢いをつけるか） |
+| scheduler | 予定表で、どこにどれだけ歩幅を割り振るか | 道のりの区切り方 |
+
+[サンプリングの図](/sampling) では、sampler_name が「③ 1 歩進める」、scheduler が左下の「予定表（sigmas）」にあたります。
+
+<ExampleSettings highlight="KSampler" />
+
+## 迷ったら
+
+作例の **euler / normal** は、ComfyUI の既定のワークフローと同じ組み合わせで、素直な結果になります。
+よく使われるもう 1 つの組み合わせは **dpmpp_2m / karras** です。
+まずはこの 2 つを比べてみて、違いが分かってから他を試すのがおすすめです。
+
+</Level>
+
+<Level n={2}>
+
+## サンプラーの種類
+
+サンプラーは大きく 2 つの性質で分けられます。
+
+| 性質 | 例 | 特徴 |
+|---|---|---|
+| 収束する | euler、heun、dpmpp_2m、uni_pc、ddim | steps を増やすと、だんだん同じ絵に落ち着く |
+| 毎歩ノイズを加える | euler_ancestral、dpmpp_2s_ancestral、dpmpp_sde、dpmpp_2m_sde | 途中でも新しいノイズを足す。steps を変えると絵が変わりやすく、細部に揺らぎが出る |
+
+名前の `ancestral`（よく「_a」と略されます）や `sde` が、毎歩ノイズを加える印です。
+
+1 歩の計算の重さも違います。
+
+- euler、dpmpp_2m など：1 歩でモデルを 1 回呼ぶ
+- heun、dpm_2 など：1 歩でモデルを 2 回呼ぶ。同じ steps なら時間はおよそ 2 倍
+
+`lcm` のように、特定の種類のモデル専用のサンプラーもあります。
+
+## スケジューラーの種類
+
+<IllustrativeValues />
+
+| scheduler | 特徴 |
+|---|---|
+| normal | モデルの学習時の区切りに沿って、ほぼ均等に下げる |
+| karras | 最後（ノイズが少ない段階）に細かく歩幅を割く。細部が整いやすい |
+| exponential | sigma の対数が等間隔になるように下げる（一定の割合ずつ減らす） |
+| sgm_uniform | normal に近い。少ないステップ用のモデルで指定されることがある |
+| simple | 単純に等間隔で区切る |
+| beta | 始めと終わりに歩幅を多く割く |
+
+予定表の最初と最後の値（最大と最小のノイズ）はモデルで決まっていて、scheduler が変えるのは**途中の配分**です。
+
+## 組み合わせの考え方
+
+- 組み合わせの良し悪しは、モデルと steps で変わります。配布ページの推奨値があれば、それを優先します
+- karras は少なめの steps でも仕上がりやすい傾向があります
+- ancestral・SDE 系は、seed を固定して steps だけ比べる、という比べ方に向きません
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="サンプラーを変えると、別のモデルで描いたような絵になる。"
+  right="絵の中身を決めているのはモデルとプロンプトです。サンプラーが変えるのは、同じゴールへの進み方です。質感や細部は変わりますが、画風そのものが入れ替わるわけではありません。"
+/>
+
+<Misconception
+  wrong="最新のサンプラーほど、どのモデルでもきれいになる。"
+  right="サンプラーとスケジューラーには、モデルや steps との相性があります。少ないステップ用のモデルでは、指定されたサンプラー以外だと崩れることもあります。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+KSampler では 2 つの文字列ですが、部品に分けると別々のノードになります。
+
+<ApiJson
+  points={[
+    'KSamplerSelect は sampler_name を選ぶだけのノードで、SAMPLER 型を出力します。',
+    'BasicScheduler は scheduler と steps から予定表を作り、SIGMAS 型を出力します。KarrasScheduler のように、予定表の作り方を細かく指定できるノードもあります。',
+    '2 つを SamplerCustomAdvanced につなぐと、KSampler と同じ処理になります。',
+  ]}
+>
+
+```json
+{
+  "12": {
+    "class_type": "KSamplerSelect",
+    "inputs": { "sampler_name": "euler" }
+  },
+  "13": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": ["4", 0],
+      "scheduler": "normal",
+      "steps": 25,
+      "denoise": 1.0
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## euler の 1 歩
+
+いちばん単純な euler の 1 歩は、次の 3 つの手順です。
+
+1. いまの潜在画像 x（ノイズが sigma だけ残っている）をモデルに見せ、ノイズを取り切った姿を予測させる（CFG で混ぜた予測）
+2. 「いまの x から予測した姿へ向かう向き」を求める
+3. その向きに、いまの sigma から次の sigma までの分だけ進む
+
+```
+d      = (x − 予測した完成の姿) / sigma
+x_next = x + d × (sigma_next − sigma)
+```
+
+sigma_next は sigma より小さいので、x はノイズの少ない側へ進みます。
+dpmpp_2m は、前の歩の向きも使って曲がり具合を見積もり、より少ない steps で正確に進もうとする方法です。
+ancestral 系は、少し余分に進んだあとで、新しいノイズを足して sigma_next の高さへ戻します。
+
+</Level>

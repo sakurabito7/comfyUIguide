@@ -1,0 +1,159 @@
+---
+title: denoise
+englishTitle: Denoise
+slug: denoise
+category: sampling
+section: schedule
+kind: concept
+level: 2
+order: 6
+estimatedMinutes: 10
+summary: denoise は、予定表（sigmas）のどこから描き始めるかを決める値です。1.0 はノイズだらけの状態から描く（txt2img）、0.5 なら半分くらいノイズを加えた地点から描き直す（img2img）。値が小さいほど、元の潜在画像が残ります。
+prerequisites:
+  - steps
+  - latent-space
+related:
+  - noise-and-seed
+diagramNode: sampling-denoise
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - denoise
+  - デノイズ
+  - ノイズ除去強度
+  - 描き直しの強さ
+  - img2img
+tags:
+  - 概念
+  - スケジュール
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+**denoise** は、KSampler に渡した潜在画像を**どれだけ描き直すか**を決める値です（0〜1）。
+
+| denoise | 何が起きるか | 使う場面 |
+|---|---|---|
+| 1.0 | 元の潜在画像はほぼ消え、ノイズだらけから描く | txt2img（作例） |
+| 0.6 前後 | 元の構図や色を残しつつ、細部を描き直す | img2img・Hires fix |
+| 0.2 前後 | ほとんど元のまま、表面だけ整える | 仕上げ |
+| 0 | 何もしない | — |
+
+<ExampleSettings highlight="KSampler" />
+
+## しくみをひとことで
+
+KSampler は、元の潜在画像に**途中までの量のノイズ**を加え、そこから描き始めます。
+denoise が小さいほど加えるノイズが少なく、元の絵の情報が多く残ります。
+
+[サンプリングの図](/sampling) では、左下の「denoise」が予定表のどこから始めるかを決め、
+「ノイズを加える」に最初のノイズの量を伝えています。
+
+</Level>
+
+<Level n={2}>
+
+## txt2img では 1.0 にする
+
+Empty Latent Image の中身は 0 なので、残すべき元の絵がありません。
+この状態で denoise を下げると、ノイズを少ししか加えないまま「ほぼ完成」の段階から描くことになり、
+灰色っぽくぼやけた、描きかけのような絵になります。
+
+denoise を下げるのは、KSampler に**意味のある潜在画像**を渡すときだけです。
+
+- VAE Encode で手持ちの画像を入れたとき（img2img・インペイント）
+- 1 段目の KSampler の結果を拡大して、2 段目で描き直すとき（Hires fix）
+
+## steps との関係
+
+KSampler では、**実際に実行される回数は steps のまま**です。denoise は予定表の切り取り方を変えます。
+
+<IllustrativeValues />
+
+| 設定 | 予定表の作り方 | 実行される回数 |
+|---|---|---|
+| steps 25・denoise 1.0 | 25 歩分の予定表をそのまま使う | 25 |
+| steps 25・denoise 0.6 | 41 歩分（25 ÷ 0.6 を切り捨て）の予定表を作り、後ろの 25 歩分だけ使う | 25 |
+
+つまり denoise 0.6 は「長い道のりの、終わりの 6 割くらいだけを、25 歩で丁寧に歩く」ことになります。
+
+KSampler (Advanced) では denoise の代わりに `start_at_step` と `end_at_step` で、予定表の何歩目から何歩目までを使うかを直接指定します。
+この場合は、指定した範囲の歩数だけが実行されます。
+
+## 目安の決め方
+
+- 元の絵の構図を残したい：0.4〜0.6
+- 構図は参考程度で、大きく描き変えたい：0.7〜0.85
+- 値は seed・モデル・元の絵によって効き方が違うので、0.1 刻みで試して決めます
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="denoise を下げると、steps も減って速くなる。"
+  right="KSampler では、実行される回数は steps のままです。速さはほとんど変わりません。"
+/>
+
+<Misconception
+  wrong="txt2img でも、denoise を少し下げると落ち着いた絵になる。"
+  right="白紙（中身が 0）の潜在画像では、描き直す元の絵がないため、ぼやけた灰色っぽい絵になるだけです。txt2img では 1.0 のまま使います。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+img2img の KSampler です。latent_image に、VAE Encode で入れた潜在画像をつなぎます。
+
+<ApiJson
+  points={[
+    'latent_image の ["11", 0] は VAEEncode の出力です（Empty Latent Image ではありません）。',
+    'denoise が 0.6 なので、元の絵の構図を残したまま描き直します。',
+    'steps は 25 のままで、実行される回数も 25 です。',
+  ]}
+>
+
+```json
+{
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["11", 0],
+      "seed": 42,
+      "steps": 25,
+      "cfg": 7.0,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 0.6
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 中で起きていること
+
+1. steps ÷ denoise を切り捨てた歩数（例：41）で、scheduler の予定表を作る
+2. その予定表の**後ろから steps + 1 個**（例：26 個）の sigma を取り出す
+3. 取り出した最初の sigma の大きさで、seed から作ったノイズを元の潜在画像に足す
+4. あとは普通どおり、予定表に沿って 1 歩ずつノイズを減らす
+
+3 の「最初の sigma」が小さいほど、足されるノイズが少なく、元の絵が多く残ります。
+denoise は「ノイズの割合」そのものではなく、**予定表のどこから始めるか**の指定なので、
+同じ denoise でも scheduler が違えば、残る元の絵の量は少し変わります。
+
+</Level>

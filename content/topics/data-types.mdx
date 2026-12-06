@@ -1,0 +1,151 @@
+---
+title: データ型とソケット
+englishTitle: Data Types and Sockets
+slug: data-types
+category: engine
+section: graph
+kind: concept
+level: 1
+order: 20
+estimatedMinutes: 10
+summary: ノードの左右の丸（ソケット）には型があり、同じ型どうしでしかつなげません。型を見れば「この出力をどこへつなげるか」「この入力に何を持ってくればよいか」が分かります。組み合わせに迷ったときのいちばんの手がかりです。
+prerequisites:
+  - node-and-link
+related:
+  - widgets-and-inputs
+  - load-checkpoint
+diagramNode: engine-types
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - 型
+  - ソケット
+  - socket
+  - type
+  - 線の色
+tags:
+  - 基礎
+  - グラフ
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+ノードの左側（入力）と右側（出力）にある丸を**ソケット**と呼びます。
+ソケットには 1 つずつ**型**が決まっていて、ソケットの横に型の名前が、線にはその型の色が付きます。
+
+- <Socket type="MODEL" /> … 拡散モデル
+- <Socket type="CONDITIONING" /> … プロンプトを数値にしたもの
+- <Socket type="LATENT" /> … 潜在画像
+- <Socket type="IMAGE" /> … 普通の画像
+
+**同じ型の出力と入力しかつなげません。** これが ComfyUI のいちばん大事なルールです。
+型の一覧と、それぞれを作るノード・受け取るノードは [データ型の一覧](/types) にまとめています。
+
+## なぜ型があるのか
+
+ノードは「何を受け取って何を返すか」が決まった部品です。
+VAE Decode に文字列を渡しても、画像には戻せません。
+型は、つないでも意味がない組み合わせを**つなぐ前に**防ぐためのしくみです。
+
+逆に言えば、型さえ合っていれば、どんなノードの組み合わせも「つなぐことはできる」ということです。
+新しいノードに出会ったら、まず入力と出力の型を見てください。
+どこに挟めるかが、それだけでかなり絞り込めます。
+
+</Level>
+
+<Level n={2}>
+
+## 型で考える組み立て方
+
+ワークフローを組むときは、「いま手元にある出力の型」と「最後に欲しい型」を考えます。
+
+| 手元にある | 欲しい | 間に挟むもの |
+|---|---|---|
+| <Socket type="LATENT" /> | <Socket type="IMAGE" /> | VAE Decode |
+| <Socket type="IMAGE" /> | <Socket type="LATENT" /> | VAE Encode |
+| <Socket type="CLIP" /> と文字 | <Socket type="CONDITIONING" /> | CLIP Text Encode |
+| <Socket type="MODEL" /> | 書き換えた <Socket type="MODEL" /> | LoRA ローダーなど |
+
+応用のテクニックの多くは、「同じ型を受け取って、同じ型を返す」ノードです。
+たとえば LoRA ローダーは MODEL を受け取って MODEL を返すので、
+Load Checkpoint と KSampler の間の線に、そのまま挟めます。
+
+## 型で探す操作
+
+- 出力ソケットから線を引き出して、何もない場所で離すと、**その型を受け取れるノード**の候補が出ます
+- 入力ソケットから同じように引き出すと、**その型を出力するノード**の候補が出ます
+
+どのノードをつなげばよいか分からないときは、この操作で候補を見るのが近道です。
+
+## 型の名前と色
+
+型の名前は大文字の英語（ComfyUI の内部の綴り）です。
+線の色は型ごとに決まっていますが、テーマや設定で変えられるので、
+確実なのはソケットの横に出る型の名前です。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="型さえ合っていれば、どのモデルの部品どうしでも組み合わせられる。"
+  right="型は「データの種類」を表すだけで、モデルの系統までは区別しません。SDXL の MODEL に SD1.5 用の LoRA をつなぐことはできても、正しく効かないかエラーになります。系統をそろえるのは使う人の仕事です。"
+/>
+
+<Misconception
+  wrong="INT や FLOAT のような数値の型は、ノードどうしの線では使えない。"
+  right="数値や文字もソケットとしてつなげます。ウィジェットを入力に変えれば、別のノードから seed や幅を受け取れます（ウィジェットと入力）。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## 型はどこで決まるか
+
+ソケットの型は、ノードを定義する Python のクラスに書かれています。
+入力は `INPUT_TYPES`、出力は `RETURN_TYPES` で宣言します。
+次は、潜在画像を受け取ってそのまま返すだけのノードです。
+
+<CustomNodeDef
+  simplifications={[
+    '実用的な処理はしていません。型の宣言の形だけを見せるための例です。',
+    '型の名前は文字列なので、カスタムノードが独自の型（"MY_DATA" など）を作ることもできます。その型は、同じ名前の型を受け取るノードにしかつなげません。',
+  ]}
+>
+
+```python
+class PassLatentExample:
+    @classmethod
+    def INPUT_TYPES(cls):
+        # "samples" という名前の LATENT 型の入力ソケット
+        return {"required": {"samples": ("LATENT",)}}
+
+    RETURN_TYPES = ("LATENT",)    # 出力ソケットの型。並び順が出力番号になる
+    RETURN_NAMES = ("latent",)    # 画面に出る出力の名前（省略可）
+    FUNCTION = "run"
+    CATEGORY = "examples"
+
+    def run(self, samples):
+        return (samples,)
+
+
+NODE_CLASS_MAPPINGS = {"PassLatentExample": PassLatentExample}
+```
+
+</CustomNodeDef>
+
+画面は、`RETURN_TYPES` の文字列と `INPUT_TYPES` の文字列が**同じかどうか**だけでつなげるかを決めています。
+型の中身（Python のどんなオブジェクトか）は [データ型の一覧](/types) の「中身（Python 側）」に書いています。
+
+例外もあります。Reroute のように受け取ったものをそのまま渡すだけのものは、
+最初につないだ相手に合わせて型が決まります（Reroute は画面の側だけにある部品で、Python のクラスはありません）。
+
+</Level>

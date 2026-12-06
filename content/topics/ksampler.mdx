@@ -1,0 +1,200 @@
+---
+title: KSampler
+englishTitle: KSampler
+slug: ksampler
+category: basics
+section: sampler
+kind: node
+level: 2
+order: 5
+estimatedMinutes: 14
+summary: ワークフローの中心にあるノードです。MODEL・ポジティブとネガティブの CONDITIONING・LATENT の 4 つを受け取り、潜在画像にノイズを加えてから、少しずつ取り除いて絵にします。どのワークフローもこの 4 つの入力の作り方が違うだけです。
+prerequisites:
+  - positive-negative
+  - empty-latent-image
+related: []
+diagramNode: basics-ksampler
+nodeClass: KSampler
+inputs:
+  - "model: MODEL"
+  - "positive: CONDITIONING"
+  - "negative: CONDITIONING"
+  - "latent_image: LATENT"
+outputs:
+  - "latent: LATENT"
+widgets:
+  - seed
+  - control_after_generate
+  - steps
+  - cfg
+  - sampler_name
+  - scheduler
+  - denoise
+changes: null
+aliases:
+  - サンプラー
+  - sampler
+  - seed
+  - シード
+  - steps
+  - cfg
+  - denoise
+  - ノイズ除去
+tags:
+  - ノード
+  - サンプリング
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするノードか
+
+実際に**絵を描く**ノードです。描き方は少し変わっていて、ノイズから始めます。
+
+1. 受け取った潜在画像に、**ノイズ（砂嵐）**を加える
+2. MODEL に「このノイズのうち、どこまでが余分か」を予測させる
+3. 予測した分を少しだけ取り除く
+4. 2〜3 を `steps` の回数だけくり返す
+
+くり返すたびにノイズが減り、プロンプトに合った絵が浮かび上がってきます。
+このくり返しを**サンプリング**と呼びます。
+
+## 4 つの入力が集まる場所
+
+| 入力 | 型 | どこから来るか | 何に使うか |
+|---|---|---|---|
+| model | <Socket type="MODEL" /> | Load Checkpoint | ノイズを予測する |
+| positive | <Socket type="CONDITIONING" /> | CLIP Text Encode | 寄せたい方向 |
+| negative | <Socket type="CONDITIONING" /> | CLIP Text Encode | 離したい方向 |
+| latent_image | <Socket type="LATENT" /> | Empty Latent Image | 描き始めるキャンバス |
+
+LoRA・ControlNet・img2img など、応用のテクニックの多くは
+**この 4 つの入力のどれかを、別のノードで作り変える**ものです。
+KSampler そのものは変わりません。この見方は [応用](/recipes) で何度も使います。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  inputs={[
+    { name: 'model', type: 'MODEL', meaning: 'ノイズを予測する拡散モデル', connect: 'Load Checkpoint、LoRA ローダー' },
+    { name: 'positive', type: 'CONDITIONING', meaning: '寄せたい条件', connect: 'CLIP Text Encode、ControlNet の適用' },
+    { name: 'negative', type: 'CONDITIONING', meaning: '離したい条件', connect: 'CLIP Text Encode' },
+    { name: 'latent_image', type: 'LATENT', meaning: '描き始める潜在画像', connect: 'Empty Latent Image、VAE Encode' },
+  ]}
+  widgets={[
+    { name: 'seed', valueType: '整数 0〜', meaning: '加えるノイズを決める番号', typical: '何でもよい', example: '42' },
+    { name: 'control_after_generate', valueType: '選択肢', meaning: '実行のあと seed をどう変えるか', typical: 'fixed / randomize', example: 'fixed' },
+    { name: 'steps', valueType: '整数 1〜', meaning: 'ノイズを減らす回数', typical: '20〜30', example: '25' },
+    { name: 'cfg', valueType: '小数', meaning: 'プロンプトへの寄せ方の強さ', typical: 'SDXL は 5〜8', example: '7.0' },
+    { name: 'sampler_name', valueType: '選択肢', meaning: '1 歩の進め方の計算方法', typical: 'euler、dpmpp_2m', example: 'euler' },
+    { name: 'scheduler', valueType: '選択肢', meaning: 'どの順にノイズを減らすかの配分', typical: 'normal、karras', example: 'normal' },
+    { name: 'denoise', valueType: '小数 0〜1', meaning: 'どれだけノイズを加えて描き直すか', typical: 'txt2img は 1.0', example: '1.00' },
+  ]}
+  outputs={[
+    { name: 'LATENT', type: 'LATENT', meaning: 'ノイズを取り除いた潜在画像', connect: 'VAE Decode、2 段目の KSampler' },
+  ]}
+/>
+
+<ExampleSettings highlight="KSampler" />
+
+## ウィジェットを触る順番
+
+7 つのウィジェットを全部いじる必要はありません。よく触る順に並べると次のとおりです。
+
+1. **seed**：同じ設定で別の絵が欲しいときに変えます。気に入った絵が出たら、その seed を控えておけば再現できます
+2. **steps**：少なすぎると描きかけの絵になり、増やしてもある程度から先は変わらなくなります
+3. **cfg**：プロンプトに寄らないときは上げ、色が焼けたように濃いときは下げます
+4. **sampler_name と scheduler**：絵の質感と、必要な steps に影響します。迷ったら作例の組み合わせのままで構いません
+5. **denoise**：txt2img では 1.0 のまま使います。1 未満にするのは img2img などで「元の絵を残したい」ときです
+
+それぞれの中身は [サンプリング](/sampling) の各記事で詳しく扱います。
+
+## control_after_generate
+
+seed の下にある欄で、**実行が終わったあと** seed をどう変えるかを決めます。
+
+| 値 | 動き |
+|---|---|
+| fixed | 変えない（同じ絵を作り直せる） |
+| increment / decrement | 1 ずつ増やす／減らす |
+| randomize | ランダムに変える（既定値） |
+
+既定が randomize なので、実行するたびに違う絵になります。
+同じ絵を保ったまま他の設定を比べたいときは fixed にしてください。
+この欄は画面の操作のためのもので、保存した API 形式には含まれません。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="steps を増やすほど、絵の質は上がり続ける。"
+  right="ある程度から先は、ほとんど変わらなくなります。sampler_name と scheduler によって必要な回数は違いますが、多くの組み合わせで 20〜30 回あれば十分です。増やした分だけ時間はかかります。"
+/>
+
+<Misconception
+  wrong="同じ seed を使えば、どんな設定でも同じ絵になる。"
+  right="seed が決めるのは最初のノイズだけです。プロンプト・大きさ・steps・cfg・サンプラーのどれかを変えれば、同じ seed でも絵は変わります。大きさが違えばノイズそのものも違います。"
+/>
+
+<Misconception
+  wrong="KSampler が出力するのは画像である。"
+  right="出力は潜在画像（LATENT）です。画像として見るには VAE Decode で戻す必要があります。KSampler の出力を別の KSampler につなげば、潜在画像のまま描き直しを重ねられます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    'model・positive・negative・latent_image の 4 つが、他のノードへの参照（["ノード ID", 出力番号]）です。',
+    'control_after_generate は含まれていません。画面だけの設定なので、API から実行するときは seed を自分で決めます。',
+    'sampler_name と scheduler は文字列で、画面の選択肢と同じ綴りです。',
+  ]}
+>
+
+```json
+{
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["5", 0],
+      "seed": 42,
+      "steps": 25,
+      "cfg": 7.0,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 1.0
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 中で起きていること
+
+KSampler の中では、ざっと次の順に処理が進みます。
+
+1. **ノイズを作る。** seed から、潜在画像と同じ形の乱数を作ります。ComfyUI はこの乱数を CPU で作るので、GPU が違っても同じ seed からは同じノイズができます
+2. **ノイズの量の予定表（sigmas）を作る。** `scheduler` と `steps` から、各ステップでどれだけのノイズが残っているべきかの数列を作ります
+3. **denoise を当てはめる。** 1 未満のときは、予定表の後ろのほうだけを使います。たとえば 0.5 なら、半分くらいノイズが残った地点から描き始めます
+4. **くり返す。** `sampler_name` の方法で、予定表に沿ってノイズを 1 歩ずつ減らします。各歩で、positive と negative の予測を `cfg` で混ぜます（[ポジティブとネガティブ](/topics/positive-negative)）
+
+この 4 つは、SamplerCustomAdvanced を使うと別々のノード（RandomNoise・BasicScheduler・KSamplerSelect・CFGGuider）に分けて組めます。
+KSampler は、それを 1 つにまとめた便利なノードだと考えてください。
+分けた形は [サンプリング](/sampling) の図で扱います。
+
+</Level>

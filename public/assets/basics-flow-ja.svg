@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="basics-flow"
+     width="1840" height="940" viewBox="0 0 1840 940"
+     aria-labelledby="basics-flow-title basics-flow-desc">
+  <title id="basics-flow-title">基本ワークフロー（txt2img）</title>
+  <desc id="basics-flow-desc">ComfyUI の既定ワークフローの 7 ノードと、その間を流れるデータ型を示す図。左から右へ読みます。Load Checkpoint の MODEL・CLIP・VAE が配られ、2 つの CLIP Text Encode と Empty Latent Image の出力が KSampler に集まり、VAE Decode で画像になって Save Image で保存されます。各ノードから解説ページへ移動できます。</desc>
+
+  <defs>
+    <linearGradient id="basics-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#eff2f7"/>
+    </linearGradient>
+    <filter id="basics-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#213555" flood-opacity=".13"/>
+    </filter>
+    <marker id="basics-arrow-model" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6941c6"/></marker>
+    <marker id="basics-arrow-clip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a6d00"/></marker>
+    <marker id="basics-arrow-vae" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b42318"/></marker>
+    <marker id="basics-arrow-cond" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/></marker>
+    <marker id="basics-arrow-latent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a3238e"/></marker>
+    <marker id="basics-arrow-image" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1665a8"/></marker>
+    <style>
+      #basics-flow .title{font:700 38px system-ui,sans-serif;fill:#14243c}
+      #basics-flow .subtitle{font:500 17px system-ui,sans-serif;fill:#52647c}
+      #basics-flow .node-title{font:700 17px system-ui,sans-serif;fill:#172840}
+      #basics-flow .node-sub{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #basics-flow .sock{font:600 13px ui-monospace,Menlo,Consolas,monospace;fill:#33465e}
+      #basics-flow .sock-out{font:700 13px ui-monospace,Menlo,Consolas,monospace;text-anchor:end}
+      #basics-flow .w-name{font:500 13px ui-monospace,Menlo,Consolas,monospace;fill:#52647c}
+      #basics-flow .w-value{font:700 13px ui-monospace,Menlo,Consolas,monospace;fill:#172840;text-anchor:end}
+      #basics-flow .small{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #basics-flow .type{font:700 13px ui-monospace,Menlo,Consolas,monospace}
+      #basics-flow .arrow{fill:none;stroke-width:2.5}
+      #basics-flow .t-model{stroke:#6941c6;marker-end:url(#basics-arrow-model)}
+      #basics-flow .t-clip{stroke:#8a6d00;marker-end:url(#basics-arrow-clip)}
+      #basics-flow .t-vae{stroke:#b42318;marker-end:url(#basics-arrow-vae)}
+      #basics-flow .t-cond{stroke:#b45309;marker-end:url(#basics-arrow-cond)}
+      #basics-flow .t-latent{stroke:#a3238e;marker-end:url(#basics-arrow-latent)}
+      #basics-flow .t-image{stroke:#1665a8;marker-end:url(#basics-arrow-image)}
+      #basics-flow .node{filter:url(#basics-shadow);stroke-width:2;transition:stroke .15s,stroke-width .15s}
+      #basics-flow .node-link{cursor:pointer}
+      #basics-flow .node-link:hover .node,
+      #basics-flow .node-link:focus .node,
+      #basics-flow .node-link:focus-visible .node{stroke:#0f62fe;stroke-width:4}
+      #basics-flow .node-link:focus{outline:none}
+      #basics-flow .node-link.is-active .node{stroke:#0f62fe;stroke-width:5}
+      @media (prefers-reduced-motion: reduce){ #basics-flow .node{transition:none} }
+    </style>
+  </defs>
+
+  <rect width="1840" height="940" fill="url(#basics-bg)"/>
+  <text class="title" x="70" y="62">基本ワークフロー（txt2img）</text>
+  <text class="subtitle" x="70" y="94">左から右へ読みます。左の丸が入力ソケット、右の丸が出力ソケット、線の色はデータ型です。中の欄はウィジェット（共通作例の値）です。</text>
+
+  <a class="node-link" href="/topics/load-checkpoint" aria-label="Load Checkpoint モデルファイルを 3 つの部品に分けて読む（解説を開く）" tabindex="0"
+     data-node-id="basics-load-checkpoint" data-slug="load-checkpoint" data-section="loader" data-flow-order="1">
+    <rect class="node" x="100" y="240" width="280" height="178" rx="14" fill="#ffffff" stroke="#6941c6"/>
+    <path class="head" d="M102 284 V254 Q102 242 114 242 H366 Q378 242 378 254 V284 Z" fill="#efe9fd"/>
+    <text class="node-title" x="118" y="268">Load Checkpoint</text>
+    <circle cx="380" cy="299" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="380" cy="329" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="380" cy="359" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <rect x="112" y="377" width="256" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="100" y="442">モデルファイルを 3 つの部品に分けて読む</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="364" y="304" fill="#6941c6">MODEL</text>
+    <text class="sock-out" x="364" y="334" fill="#8a6d00">CLIP</text>
+    <text class="sock-out" x="364" y="364" fill="#b42318">VAE</text>
+    <text class="w-name" x="126" y="394">ckpt_name</text>
+    <text class="w-value" x="354" y="394">sd_xl_base_1.0</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode ポジティブ：描きたいもの（解説を開く）" tabindex="0"
+     data-node-id="basics-positive" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="2">
+    <rect class="node" x="540" y="200" width="280" height="118" rx="14" fill="#ffffff" stroke="#b45309"/>
+    <path class="head" d="M542 244 V214 Q542 202 554 202 H806 Q818 202 818 214 V244 Z" fill="#fff0d8"/>
+    <text class="node-title" x="558" y="228">CLIP Text Encode</text>
+    <circle cx="540" cy="259" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="820" cy="259" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="552" y="277" width="256" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="540" y="342">ポジティブ：描きたいもの</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="556" y="264">clip</text>
+    <text class="sock-out" x="804" y="264" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="566" y="294">text</text>
+    <text class="w-value" x="794" y="294">a red fox sitting…</text>
+  </g>
+  <a class="node-link" href="/topics/positive-negative" aria-label="CLIP Text Encode ネガティブ：避けたいもの（解説を開く）" tabindex="0"
+     data-node-id="basics-negative" data-slug="positive-negative" data-section="conditioning" data-flow-order="3">
+    <rect class="node" x="540" y="400" width="280" height="118" rx="14" fill="#ffffff" stroke="#b45309"/>
+    <path class="head" d="M542 444 V414 Q542 402 554 402 H806 Q818 402 818 414 V444 Z" fill="#fff0d8"/>
+    <text class="node-title" x="558" y="428">CLIP Text Encode</text>
+    <circle cx="540" cy="459" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="820" cy="459" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="552" y="477" width="256" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="540" y="542">ネガティブ：避けたいもの</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="556" y="464">clip</text>
+    <text class="sock-out" x="804" y="464" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="566" y="494">text</text>
+    <text class="w-value" x="794" y="494">blurry, low quality…</text>
+  </g>
+  <a class="node-link" href="/topics/empty-latent-image" aria-label="Empty Latent Image 白紙の潜在画像（縦横 1/8）（解説を開く）" tabindex="0"
+     data-node-id="basics-empty-latent" data-slug="empty-latent-image" data-section="latent" data-flow-order="4">
+    <rect class="node" x="540" y="600" width="280" height="178" rx="14" fill="#ffffff" stroke="#a3238e"/>
+    <path class="head" d="M542 644 V614 Q542 602 554 602 H806 Q818 602 818 614 V644 Z" fill="#fce7f8"/>
+    <text class="node-title" x="558" y="628">Empty Latent Image</text>
+    <circle cx="820" cy="659" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="552" y="677" width="256" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="552" y="707" width="256" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="552" y="737" width="256" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="540" y="802">白紙の潜在画像（縦横 1/8）</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="804" y="664" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="566" y="694">width</text>
+    <text class="w-value" x="794" y="694">1024</text>
+    <text class="w-name" x="566" y="724">height</text>
+    <text class="w-value" x="794" y="724">1024</text>
+    <text class="w-name" x="566" y="754">batch_size</text>
+    <text class="w-value" x="794" y="754">1</text>
+  </g>
+  <a class="node-link" href="/topics/ksampler" aria-label="KSampler ノイズを steps 回に分けて取り除く（解説を開く）" tabindex="0"
+     data-node-id="basics-ksampler" data-slug="ksampler" data-section="sampler" data-flow-order="5">
+    <rect class="node" x="1060" y="220" width="300" height="358" rx="14" fill="#ffffff" stroke="#1665a8"/>
+    <path class="head" d="M1062 264 V234 Q1062 222 1074 222 H1346 Q1358 222 1358 234 V264 Z" fill="#dceefb"/>
+    <text class="node-title" x="1078" y="248">KSampler</text>
+    <circle cx="1060" cy="279" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1360" cy="279" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1060" cy="309" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1060" cy="339" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1060" cy="369" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1072" y="387" width="276" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1072" y="417" width="276" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1072" y="447" width="276" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1072" y="477" width="276" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1072" y="507" width="276" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1072" y="537" width="276" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="1060" y="602">ノイズを steps 回に分けて取り除く</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1076" y="284">model</text>
+    <text class="sock-out" x="1344" y="284" fill="#a3238e">LATENT</text>
+    <text class="sock" x="1076" y="314">positive</text>
+    <text class="sock" x="1076" y="344">negative</text>
+    <text class="sock" x="1076" y="374">latent_image</text>
+    <text class="w-name" x="1086" y="404">seed</text>
+    <text class="w-value" x="1334" y="404">42</text>
+    <text class="w-name" x="1086" y="434">steps</text>
+    <text class="w-value" x="1334" y="434">25</text>
+    <text class="w-name" x="1086" y="464">cfg</text>
+    <text class="w-value" x="1334" y="464">7.0</text>
+    <text class="w-name" x="1086" y="494">sampler_name</text>
+    <text class="w-value" x="1334" y="494">euler</text>
+    <text class="w-name" x="1086" y="524">scheduler</text>
+    <text class="w-value" x="1334" y="524">normal</text>
+    <text class="w-name" x="1086" y="554">denoise</text>
+    <text class="w-value" x="1334" y="554">1.00</text>
+  </g>
+  <a class="node-link" href="/topics/vae-decode" aria-label="VAE Decode 潜在画像を目に見える画像へ（解説を開く）" tabindex="0"
+     data-node-id="basics-vae-decode" data-slug="vae-decode" data-section="output" data-flow-order="6">
+    <rect class="node" x="1500" y="220" width="260" height="118" rx="14" fill="#ffffff" stroke="#52647c"/>
+    <path class="head" d="M1502 264 V234 Q1502 222 1514 222 H1746 Q1758 222 1758 234 V264 Z" fill="#e6edf6"/>
+    <text class="node-title" x="1518" y="248">VAE Decode</text>
+    <circle cx="1500" cy="279" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1760" cy="279" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1500" cy="309" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <text class="node-sub" x="1500" y="206">潜在画像を目に見える画像へ</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1516" y="284">samples</text>
+    <text class="sock-out" x="1744" y="284" fill="#1665a8">IMAGE</text>
+    <text class="sock" x="1516" y="314">vae</text>
+  </g>
+  <a class="node-link" href="/topics/save-and-preview" aria-label="Save Image output フォルダへ PNG で保存（解説を開く）" tabindex="0"
+     data-node-id="basics-save-image" data-slug="save-and-preview" data-section="output" data-flow-order="7">
+    <rect class="node" x="1500" y="420" width="260" height="118" rx="14" fill="#ffffff" stroke="#52647c"/>
+    <path class="head" d="M1502 464 V434 Q1502 422 1514 422 H1746 Q1758 422 1758 434 V464 Z" fill="#e6edf6"/>
+    <text class="node-title" x="1518" y="448">Save Image</text>
+    <circle cx="1500" cy="479" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1512" y="497" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="1500" y="562">output フォルダへ PNG で保存</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1516" y="484">images</text>
+    <text class="w-name" x="1526" y="514">filename_prefix</text>
+    <text class="w-value" x="1734" y="514">ComfyUI</text>
+  </g>
+
+  <!-- 線。色はデータ型 -->
+  <path class="arrow t-model" d="M380 299 H420 V170 H990 V279 H1055"/>
+  <path class="arrow t-clip" d="M380 329 H450 V259 H535"/>
+  <path class="arrow t-clip" d="M380 329 H480 V459 H535"/>
+  <path class="arrow t-vae" d="M380 359 H400 V840 H1420 V309 H1495"/>
+  <path class="arrow t-cond" d="M820 259 H880 V309 H1055"/>
+  <path class="arrow t-cond" d="M820 459 H920 V339 H1055"/>
+  <path class="arrow t-latent" d="M820 659 H960 V369 H1055"/>
+  <path class="arrow t-latent" d="M1360 279 H1495"/>
+  <path class="arrow t-image" d="M1760 279 H1800 V379 H1440 V479 H1495"/>
+
+  <!-- 凡例 -->
+  <rect x="70" y="884" width="1700" height="26" rx="10" fill="#e6edf6"/>
+  <text class="small" x="90" y="902">線の色＝データ型：</text>
+  <text class="type" x="226" y="902" fill="#6941c6">MODEL</text>
+  <text class="type" x="290" y="902" fill="#8a6d00">CLIP</text>
+  <text class="type" x="340" y="902" fill="#b45309">CONDITIONING</text>
+  <text class="type" x="456" y="902" fill="#a3238e">LATENT</text>
+  <text class="type" x="522" y="902" fill="#b42318">VAE</text>
+  <text class="type" x="562" y="902" fill="#1665a8">IMAGE</text>
+  <text class="small" x="630" y="902">／ 矢じりの向きに左から右へ進みます ／ 出力ソケットからは何本でも線を出せますが、入力ソケットには 1 本だけです ／ ノードをクリックすると解説ページへ移動します。</text>
+</svg>

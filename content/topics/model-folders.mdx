@@ -1,0 +1,153 @@
+---
+title: モデルファイルの置き場所
+englishTitle: Model Folders
+slug: model-folders
+category: engine
+section: files
+kind: concept
+level: 1
+order: 90
+estimatedMinutes: 8
+summary: モデルファイルは、ComfyUI のフォルダの中の models の下に、種類ごとのフォルダに分けて置きます。ローダーノードの選択肢は、そのフォルダの中身から作られます。別の場所にあるモデルは extra_model_paths.yaml で読み込めます。
+prerequisites:
+  - load-checkpoint
+related:
+  - workflow-files
+  - custom-nodes
+diagramNode: engine-model-folders
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - models
+  - モデルフォルダ
+  - checkpoints
+  - loras
+  - extra_model_paths
+  - モデルが見つからない
+tags:
+  - ファイル
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+ComfyUI のフォルダには `models` というフォルダがあり、その下が**モデルの種類ごと**に分かれています。
+ローダーノードは、決まったフォルダの中だけを見ます。
+
+| フォルダ | 置くもの | 読み込むノードの例 | 出てくる型 |
+|---|---|---|---|
+| `checkpoints` | チェックポイント | Load Checkpoint | <Socket type="MODEL" /> <Socket type="CLIP" /> <Socket type="VAE" /> |
+| `loras` | LoRA | Load LoRA (Model and CLIP) | <Socket type="MODEL" /> <Socket type="CLIP" /> |
+| `vae` | VAE だけのファイル | Load VAE | <Socket type="VAE" /> |
+| `controlnet` | ControlNet | Load ControlNet Model | <Socket type="CONTROL_NET" /> |
+| `upscale_models` | 拡大用のモデル | Load Upscale Model | <Socket type="UPSCALE_MODEL" /> |
+| `diffusion_models`（旧 `unet`） | 拡散モデルだけのファイル | Load Diffusion Model | <Socket type="MODEL" /> |
+| `text_encoders`（旧 `clip`） | テキストエンコーダーだけのファイル | Load CLIP | <Socket type="CLIP" /> |
+| `embeddings` | 埋め込み（Textual Inversion） | プロンプトの中で名前を書く | — |
+
+ファイルを置く場所を間違えると、ローダーの選択肢に出てきません。
+置いたのに出てこないときは、場所を確かめてから画面を再読み込みしてください。
+
+## なぜ分かれているのか
+
+モデルの種類によって、読み込み方も、出てくる型も違うからです。
+LoRA を checkpoints に置いても、Load Checkpoint は LoRA を「チェックポイント」として読もうとして失敗します。
+フォルダの分け方は、そのまま「どのローダーで読むか」の分け方です。
+
+</Level>
+
+<Level n={2}>
+
+## サブフォルダ
+
+各フォルダの中にサブフォルダを作ってもかまいません。
+選択肢には `sdxl/my_model.safetensors` のように、サブフォルダの名前付きで出てきます。
+系統ごと（`sd15`・`sdxl`・`flux` など）に分けておくと、組み合わせの間違いを減らせます。
+
+ただし、ワークフローにはこのパス（サブフォルダ名を含む）が保存されます。
+他の人のワークフローを開くと、同じファイルでも置き場所が違うために「見つからない」ことがあります。
+その場合は、ローダーの選択肢から自分のファイルを選び直します。
+
+## 別の場所のモデルを使う（extra_model_paths.yaml）
+
+他のツール用にダウンロードしたモデルを、コピーせずに使いたいときは、
+ComfyUI のフォルダにある `extra_model_paths.yaml.example` を `extra_model_paths.yaml` という名前でコピーし、
+フォルダの場所を書きます。ComfyUI を再起動すると、そこにあるファイルも選択肢に加わります。
+
+## 拡張子
+
+`.safetensors` を選んでください。
+古い `.ckpt` や `.pt` は、読み込むときに中の Python コードが実行される可能性がある形式です。
+ComfyUI は安全のための制限をかけて読み込みますが、出どころの分からないファイルは避けるのが基本です。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="ファイルを置けば、ComfyUI を起動したままでもすぐ選択肢に出てくる。"
+  right="選択肢の一覧は画面を読み込んだときに作られます。ファイルを足したら、画面の再読み込み（またはモデル一覧の更新）が必要です。extra_model_paths.yaml を変えたときは、ComfyUI 自体の再起動が必要です。"
+/>
+
+<Misconception
+  wrong="モデルは、どれも Load Checkpoint で読み込める。"
+  right="Load Checkpoint が読むのは、MODEL・CLIP・VAE がそろったチェックポイントです。拡散モデルだけのファイルは Load Diffusion Model、テキストエンコーダーは Load CLIP のように、種類に合ったローダーとフォルダを使います。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+ローダーの入力に入るのは、**フォルダからの相対パス**です。フルパスは書きません。
+
+<ApiJson
+  points={[
+    'lora_name は models/loras からの相対パスです。サブフォルダに置いた場合は "sdxl/my_lora.safetensors" のようにフォルダ名が前に付きます（Windows のサーバーでは区切りが "\\" になります）。',
+    'サーバーは実行の前に、この名前が選択肢（フォルダの中身）にあるかを検証します。なければ実行前にエラーになります。',
+  ]}
+>
+
+```json
+{
+  "10": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "model": ["4", 0],
+      "clip": ["4", 1],
+      "lora_name": "sdxl/my_style.safetensors",
+      "strength_model": 0.8,
+      "strength_clip": 0.8
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## フォルダの対応はどこで決まるか
+
+ComfyUI 本体の `folder_paths.py` が、「種類の名前 → 探すフォルダの一覧」を持っています。
+ローダーノードは、この種類の名前でファイルの一覧を取り出して、選択肢を作ります。
+
+```python
+import folder_paths
+
+# "loras" という種類のフォルダ（models/loras と extra_model_paths.yaml で足した場所）の中身
+names = folder_paths.get_filename_list("loras")
+
+# 選ばれた名前から、実際のファイルの場所を探す
+path = folder_paths.get_full_path("loras", "sdxl/my_style.safetensors")
+```
+
+extra_model_paths.yaml に書いた場所は、この一覧に足されます。
+カスタムノードが独自の種類のフォルダ（例: `models/ipadapter`）を使うのも、同じしくみに登録しているからです。
+
+</Level>

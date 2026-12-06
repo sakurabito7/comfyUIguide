@@ -1,0 +1,173 @@
+---
+title: ウィジェットと入力
+englishTitle: Widgets and Inputs
+slug: widgets-and-inputs
+category: engine
+section: graph
+kind: concept
+level: 1
+order: 30
+estimatedMinutes: 10
+summary: ノードが受け取る値には、線でつなぐ「入力ソケット」と、ノードの中で直接入れる「ウィジェット」の 2 種類があります。どちらも同じ「入力」で、ウィジェットに線をつなげば、値を別のノードから受け取れます。
+prerequisites:
+  - node-and-link
+  - data-types
+related:
+  - ksampler
+  - queue-and-execution
+diagramNode: engine-widgets
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - ウィジェット
+  - widget
+  - 入力に変換
+  - Convert to input
+  - Primitive
+  - プリミティブ
+tags:
+  - 基礎
+  - グラフ
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+KSampler には、線でつなぐ入力（model・positive など）と、ノードの中で数値を入れる欄（seed・steps など）があります。
+
+| | 入力ソケット | ウィジェット |
+|---|---|---|
+| 見た目 | ノードの左側の丸 | ノードの中の欄（数値・文字・選択肢） |
+| 値の入れ方 | 他のノードから線でつなぐ | その場で手で入れる |
+| 主に扱う型 | <Socket type="MODEL" /> <Socket type="LATENT" /> など大きなデータ | <Socket type="INT" /> <Socket type="FLOAT" /> <Socket type="STRING" /> と選択肢 |
+
+見た目は違いますが、ComfyUI の中ではどちらも同じ**ノードの入力**です。
+違うのは「値がどこから来るか」だけです。
+
+## なぜ線でつなげるようにするのか
+
+ウィジェットの値を、別のノードから受け取りたいことがあります。
+
+- 2 つの KSampler で、**同じ seed** を使いたい
+- Empty Latent Image と別のノードで、**同じ幅と高さ**を使いたい
+- 文字を組み立てるノードの出力を、**プロンプト**として使いたい
+
+1 か所の値を変えるだけで全部がそろうので、設定の書き換え漏れがなくなります。
+
+</Level>
+
+<Level n={2}>
+
+## ウィジェットに線をつなぐ
+
+新しいフロントエンドでは、ウィジェットにも入力の口があり、
+対応する型の出力から線を引いて、**ウィジェットの上に直接落とせます**。
+線がつながったウィジェットは、手で値を入れる欄ではなくなります。
+
+古い版では、ノードを右クリックして「入力に変換（Convert to input）」を選び、
+ウィジェットを入力ソケットに変えてから線をつなぐ手順でした。
+
+## 値を配る Primitive ノード
+
+1 つの値を複数のノードに配るときによく使うのが **Primitive** ノードです。
+Primitive の出力を、たとえば 2 つの KSampler の seed につなぐと、
+Primitive の欄の値が両方に入ります。
+
+Primitive は、最初につないだウィジェットに合わせて型と欄の形（整数・小数・選択肢など）が決まります。
+seed のように実行後に値を変える設定（control_after_generate）も、Primitive の側に移ります。
+
+新しい版には、型が決まった Int・Float・String などの値ノードもあります。
+どちらを使っても、ウィジェットに値を線で渡すという考え方は同じです。
+
+## 実行前の値の検査
+
+ウィジェットの値は、実行の前に検査されます。
+
+- 数値が決められた範囲を外れている（steps が 0 など）
+- 選択肢にない値が入っている（読み込もうとしたモデルファイルがフォルダにない、など）
+
+このような場合、ノードが赤く囲まれ、実行が始まる前にエラーが表示されます。
+他の人のワークフローを開いたとき、モデルの名前が自分のフォルダと違ってエラーになるのはこのためです。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="ウィジェットの値は、ノードの中だけの設定で、外から変えられない。"
+  right="ウィジェットも入力の一種なので、型の合う出力を線でつなげば外から値を渡せます。API から実行するときも、ウィジェットの値はただの入力として書き換えます。"
+/>
+
+<Misconception
+  wrong="seed の下の control_after_generate も、ノードの入力として保存される。"
+  right="control_after_generate は画面の操作のための欄で、API 形式には含まれません。実行に使われるのは、その時点の seed の値だけです。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+API 形式では、入力ソケットもウィジェットも、同じ `inputs` の中に並びます。
+線でつながっているものは参照（`["ノード ID", 出力番号]`）、手で入れた値はそのままの値です。
+
+<ApiJson
+  points={[
+    'seed が ["10", 0] になっています。ノード 10 は値を配る Primitive ではなく、整数を出す値ノードの例です。Primitive は画面の側だけの部品なので、API 形式では値が直接書き込まれます。',
+    'steps や cfg は手で入れた値なので、数値がそのまま入っています。',
+    '入力ソケットとウィジェットの区別は、API 形式にはありません。どちらも「ノードの入力」です。',
+  ]}
+>
+
+```json
+{
+  "10": {
+    "class_type": "PrimitiveInt",
+    "inputs": { "value": 42 }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["5", 0],
+      "seed": ["10", 0],
+      "steps": 25,
+      "cfg": 7.0,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 1.0
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## ウィジェットになるかどうかの決まり
+
+ノードの定義で、入力の型が `INT`・`FLOAT`・`STRING`・`BOOLEAN` か、選択肢の一覧のときは、画面にウィジェットとして表示されます。
+`MODEL` や `LATENT` のような型は、手で入れようがないので入力ソケットになります。
+
+```python
+@classmethod
+def INPUT_TYPES(cls):
+    return {"required": {
+        "model": ("MODEL",),                                   # 入力ソケット
+        "steps": ("INT", {"default": 20, "min": 1, "max": 10000}),  # ウィジェット（整数）
+        "sampler_name": (["euler", "dpmpp_2m"],),              # ウィジェット（選択肢）
+    }}
+```
+
+`min` や `max` が、実行前の検査の範囲になります。
+選択肢の一覧は、ローダーならフォルダの中のファイル名から作られます。
+
+</Level>

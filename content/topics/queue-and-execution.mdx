@@ -1,0 +1,153 @@
+---
+title: キューと実行順序
+englishTitle: Queue and Execution Order
+slug: queue-and-execution
+category: engine
+section: execution
+kind: concept
+level: 2
+order: 50
+estimatedMinutes: 12
+summary: 実行ボタンを押すと、画面のグラフが API 形式に変換されてサーバーへ送られ、検証を通るとキュー（順番待ちの列）に入ります。順番が来ると、出力ノードから線を逆にたどって必要なノードだけを選び、つながりの順に実行します。
+prerequisites:
+  - node-and-link
+  - widgets-and-inputs
+related:
+  - execution-cache
+  - output-nodes
+diagramNode: engine-queue
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - キュー
+  - queue
+  - 実行
+  - 実行順序
+  - prompt
+  - Run
+  - Queue Prompt
+tags:
+  - 実行
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+ComfyUI は、画面（ブラウザ）と本体（サーバー）が分かれたしくみです。
+実行ボタンを押すと、次の順に進みます。
+
+1. 画面が、いまのグラフを**実行用の形（API 形式）**に変換してサーバーへ送る
+2. サーバーが**検証**し、問題がなければ**キュー**（順番待ちの列）に並べる
+3. 順番が来たら、**必要なノードだけ**を選ぶ
+4. つながりの順にノードを実行する
+5. 出力ノードの結果が画面に返る
+
+実行中にもう一度ボタンを押すと、2 つ目の実行がキューの後ろに並びます。
+設定を変えながら何回か押しておけば、順番に処理されます。
+
+## 実行順序は線で決まる
+
+どのノードを先に実行するかは、**線のつながり**だけで決まります。
+あるノードは、入力につながっているノードがすべて終わってから実行されます。
+画面の上での位置や、ノードを置いた順番は関係ありません。
+
+</Level>
+
+<Level n={2}>
+
+## 必要なノードの選び方
+
+サーバーは、**出力ノード**（Save Image・Preview Image など）から線を**逆に**たどります。
+
+```
+Save Image ← VAE Decode ← KSampler ← CLIP Text Encode ← Load Checkpoint
+                                  ← Empty Latent Image
+```
+
+たどって届いたノードだけが実行の対象です。
+どの出力ノードにもつながっていないノードは、画面に置いてあっても実行されません。
+試しに置いたノードが残っていても害がないのは、このためです。
+
+出力ノードが 1 つもないと、実行するものがないので、実行前にエラーになります。
+
+## 実行の前の検証
+
+サーバーは、グラフを受け取った時点で（キューに入れる前に）次のことを確かめます。
+どれかに引っかかると、そのノードが赤く囲まれ、キューには入らず何も実行されません。
+
+- 出力ノードがあるか
+- 必須の入力がつながっているか（KSampler の model が空、など）
+- 値が範囲内か、選択肢の中にあるか（モデルファイルが見つからない、など）
+- そのノードの種類が存在するか（カスタムノードが入っていない、など）
+
+## 進み具合の表示
+
+実行中は、いま動いているノードが強調され、KSampler の上には進み具合のバーが出ます。
+サーバーが実行の状況を画面へ逐一知らせているためです。
+キューの中身や過去の実行結果は、キューと履歴のパネルで見られます。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="ノードは、画面の左から右へ、置かれている順に実行される。"
+  right="実行順は線のつながりだけで決まります。入力のそろったノードから実行されるので、位置を動かしても結果も順番も変わりません。"
+/>
+
+<Misconception
+  wrong="実行ボタンを押すと、画面のすべてのノードが実行される。"
+  right="出力ノードから逆にたどって届くノードだけが実行されます。さらに、前回と同じ入力のノードはキャッシュが使われ、実行されません（実行キャッシュ）。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## サーバーに送られるもの
+
+実行ボタンは、サーバーの `/prompt` という窓口に、API 形式のグラフを送っています。
+自分のプログラムから同じものを送れば、画面を開かずに ComfyUI を動かせます。
+
+<ApiJson
+  points={[
+    'prompt の中身が API 形式のグラフです。キーがノード ID、class_type がノードの種類、inputs が入力です。',
+    'サーバーは受け付けると prompt_id を返します。この ID で、あとから実行結果（履歴）を問い合わせられます。',
+    'client_id は、進み具合の知らせ（WebSocket）をどの画面へ送るかを区別するための値です。',
+  ]}
+>
+
+```json
+{
+  "client_id": "my-script-01",
+  "prompt": {
+    "4": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "sd_xl_base_1.0.safetensors" } },
+    "5": { "class_type": "EmptyLatentImage", "inputs": { "width": 1024, "height": 1024, "batch_size": 1 } },
+    "8": { "class_type": "VAEDecode", "inputs": { "samples": ["3", 0], "vae": ["4", 2] } },
+    "9": { "class_type": "SaveImage", "inputs": { "images": ["8", 0], "filename_prefix": "ComfyUI" } }
+  }
+}
+```
+
+</ApiJson>
+
+上の例は一部のノードを省いています（KSampler の "3" と CLIP Text Encode の "6"・"7" も実際には必要です）。
+
+## サーバーの中の流れ
+
+1. `/prompt` で受け取ったグラフを検証し、通ればキューに入れて prompt_id を返す
+2. 実行の担当がキューから 1 つずつ取り出す
+3. 出力ノードから依存をたどり、入力がそろった順（トポロジカル順序）に並べる
+4. 各ノードについて、キャッシュが使えるかを確かめ、使えなければノードの関数を呼ぶ
+5. 実行の状況を WebSocket で画面へ知らせ、終わったら結果を履歴（`/history`）に残す
+
+画面の進み具合のバーやプレビューは、5 の知らせを受け取って表示しています。
+API で使うときも、WebSocket で同じ知らせを受け取るか、履歴を問い合わせて終わりを確かめます。
+
+</Level>

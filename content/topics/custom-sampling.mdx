@@ -1,0 +1,205 @@
+---
+title: SamplerCustomAdvanced
+englishTitle: SamplerCustomAdvanced
+slug: custom-sampling
+category: sampling
+section: schedule
+kind: node
+level: 3
+order: 7
+estimatedMinutes: 14
+summary: KSampler が 1 つにまとめている「ノイズ・予測と合成・1 歩の進め方・予定表」の 4 つを、別々のノードから受け取ってサンプリングするノードです。部品を差し替えられるので、Flux や特殊な予定表など、KSampler ではできない組み方ができます。
+prerequisites:
+  - samplers-and-schedulers
+  - denoise
+related:
+  - ksampler
+diagramNode: sampling-custom
+nodeClass: SamplerCustomAdvanced
+inputs:
+  - "noise: NOISE"
+  - "guider: GUIDER"
+  - "sampler: SAMPLER"
+  - "sigmas: SIGMAS"
+  - "latent_image: LATENT"
+outputs:
+  - "output: LATENT"
+  - "denoised_output: LATENT"
+widgets: []
+changes: null
+aliases:
+  - SamplerCustomAdvanced
+  - カスタムサンプリング
+  - RandomNoise
+  - CFGGuider
+  - BasicGuider
+  - KSamplerSelect
+  - BasicScheduler
+  - SplitSigmas
+tags:
+  - ノード
+  - サンプリング
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするノードか
+
+[KSampler](/topics/ksampler) の中身を**部品に分けて**組み立てるためのノードです。
+KSampler のウィジェットは、それぞれ次の部品に対応しています。
+
+| KSampler のウィジェット・入力 | 部品のノード | 受け渡す型 |
+|---|---|---|
+| seed | RandomNoise | <Socket type="NOISE" /> |
+| model・positive・negative・cfg | CFGGuider | <Socket type="GUIDER" /> |
+| sampler_name | KSamplerSelect | <Socket type="SAMPLER" /> |
+| scheduler・steps・denoise | BasicScheduler | <Socket type="SIGMAS" /> |
+| latent_image | （そのまま） | <Socket type="LATENT" /> |
+
+SamplerCustomAdvanced は、この 5 つを受け取って、KSampler と同じサンプリングを行います。
+[サンプリングの図](/sampling) の各ブロックが、そのまま 1 つずつのノードになったと考えてください。
+
+## なぜ分けるのか
+
+部品ごとに**差し替え**ができるからです。
+
+- Flux のように cfg を使わないモデル → CFGGuider の代わりに BasicGuider
+- 予定表を途中で切って 2 段に分ける → BasicScheduler のあとに SplitSigmas
+- ノイズを加えずに続きから描く → RandomNoise の代わりに DisableNoise
+
+KSampler で足りる場面では、KSampler のほうが簡単です。部品の組み方が必要になったときに使います。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  inputs={[
+    { name: 'noise', type: 'NOISE', meaning: '加えるノイズの作り方', connect: 'RandomNoise、DisableNoise' },
+    { name: 'guider', type: 'GUIDER', meaning: '予測と合成の方法（モデルと条件を含む）', connect: 'CFGGuider、BasicGuider' },
+    { name: 'sampler', type: 'SAMPLER', meaning: '1 歩の進め方', connect: 'KSamplerSelect' },
+    { name: 'sigmas', type: 'SIGMAS', meaning: 'くり返しの予定表', connect: 'BasicScheduler、KarrasScheduler、SplitSigmas' },
+    { name: 'latent_image', type: 'LATENT', meaning: '描き始める潜在画像', connect: 'Empty Latent Image、VAE Encode' },
+  ]}
+  outputs={[
+    { name: 'output', type: 'LATENT', meaning: '予定表の最後まで進めた潜在画像', connect: 'VAE Decode、次のサンプラー' },
+    { name: 'denoised_output', type: 'LATENT', meaning: '最後の歩でモデルが予測した、ノイズを取り切った姿', connect: 'VAE Decode（途中で止めたときの確認など）' },
+  ]}
+/>
+
+ウィジェットはありません。設定はすべて、つないだ部品のノードの側にあります。
+
+<ExampleSettings highlight="KSampler" />
+
+作例の値は、それぞれ次の部品に入ります。
+
+| 部品 | ウィジェット | 値 |
+|---|---|---|
+| RandomNoise | noise_seed | 42 |
+| CFGGuider | cfg | 7.0 |
+| KSamplerSelect | sampler_name | euler |
+| BasicScheduler | scheduler・steps・denoise | normal・25・1.0 |
+
+## よく使う差し替え
+
+| やりたいこと | 差し替える部品 |
+|---|---|
+| Flux dev で描く | BasicGuider（positive だけ）＋ FluxGuidance で guidance を指定 |
+| 予定表の前半と後半で別の処理をする | SplitSigmas で予定表を 2 つに分け、2 つの SamplerCustomAdvanced に渡す |
+| 2 段目はノイズを足さずに続きから描く | 2 段目の noise を DisableNoise にする |
+| 予定表の形を細かく決める | KarrasScheduler・ExponentialScheduler など |
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="SamplerCustomAdvanced は、KSampler より画質がよくなる上位版である。"
+  right="同じ部品を同じ値でつなげば、KSampler と同じ処理になります。違いは組み替えられることで、画質そのものが上がるわけではありません。"
+/>
+
+<Misconception
+  wrong="output と denoised_output は、同じものが 2 つ出ている。"
+  right="output は予定表の最後まで進めた結果、denoised_output は最後の歩でモデルが予測した「ノイズを取り切った姿」です。予定表を最後（sigma 0）まで進めた場合はほぼ同じになりますが、SplitSigmas で途中までにしたときは違いが出ます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+作例の KSampler と同じ処理を、部品に分けて組んだものです。
+
+<ApiJson
+  points={[
+    'ノード 10〜13 が 4 つの部品、14 が SamplerCustomAdvanced です。4・5・6・7 は既定のワークフローと同じ Load Checkpoint・Empty Latent Image・2 つの CLIP Text Encode です。',
+    'model は CFGGuider と BasicScheduler の両方に渡しています。予測に使うためと、予定表の範囲を決めるためです。',
+    'VAE Decode は samples に ["14", 0]（output）をつなぎます。',
+  ]}
+>
+
+```json
+{
+  "10": {
+    "class_type": "RandomNoise",
+    "inputs": { "noise_seed": 42 }
+  },
+  "11": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "cfg": 7.0
+    }
+  },
+  "12": {
+    "class_type": "KSamplerSelect",
+    "inputs": { "sampler_name": "euler" }
+  },
+  "13": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": ["4", 0],
+      "scheduler": "normal",
+      "steps": 25,
+      "denoise": 1.0
+    }
+  },
+  "14": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": ["10", 0],
+      "guider": ["11", 0],
+      "sampler": ["12", 0],
+      "sigmas": ["13", 0],
+      "latent_image": ["5", 0]
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 部品の型の中身
+
+4 つの部品の型は、どれも「計算の結果」ではなく**計算のしかた**を渡すものです。
+
+| 型 | 中身 |
+|---|---|
+| <Socket type="NOISE" /> | seed を持ち、潜在画像の形を渡すとノイズを作って返すオブジェクト |
+| <Socket type="GUIDER" /> | モデルと条件を持ち、潜在画像と sigma を渡すと合成済みの予測を返すオブジェクト |
+| <Socket type="SAMPLER" /> | 1 歩の進め方（サンプラーの関数）を包んだオブジェクト |
+| <Socket type="SIGMAS" /> | 予定表そのもの。steps + 1 個の数の 1 次元の配列 |
+
+SIGMAS だけは数の配列なので、SplitSigmas で切ったり、複数の予定表をつないだりといった加工ができます。
+SamplerCustomAdvanced は、ノイズを作って最初の sigma で潜在画像に足し、
+SAMPLER の方法で、GUIDER の予測を使いながら SIGMAS の最後まで進めます。
+KSampler の中でも、ほぼ同じ順番で同じことが行われています。
+
+</Level>

@@ -1,0 +1,213 @@
+/* 本文（MDX）とページ共通パーツのスタイル */
+
+.site-footer {
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  font-size: 12px;
+}
+
+.site-footer p {
+  max-width: 1680px;
+  margin: 0 auto;
+}
+
+/* ---------- 本文 ---------- */
+
+.prose {
+  font-size: 16px;
+}
+
+.prose > * + * {
+  margin-top: var(--space-4);
+}
+
+.prose h2 {
+  margin: var(--space-7) 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid var(--c-border);
+  font-size: 22px;
+}
+
+.prose h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: 18px;
+}
+
+.prose h4 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: 16px;
+}
+
+.prose p {
+  margin: 0;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.prose li + li {
+  margin-top: 4px;
+}
+
+.prose a {
+  color: var(--c-link);
+}
+
+.prose blockquote {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--c-border-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--c-surface-2);
+  color: var(--c-text-muted);
+}
+
+.prose hr {
+  margin: var(--space-6) 0;
+  border: 0;
+  border-top: 1px solid var(--c-border);
+}
+
+/*
+ * 表は横スクロールできるようにして、狭い画面でもページ自体がはみ出さないようにする。
+ * 本文（.prose）の外側、たとえば /transformer の比較表でも使うため、
+ * .prose の中に閉じ込めずグローバルなユーティリティとして定義する。
+ */
+.table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  margin: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+
+.prose table {
+  width: 100%;
+  min-width: 480px;
+  font-size: 14px;
+}
+
+.prose th,
+.prose td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.prose thead th {
+  position: sticky;
+  top: 0;
+  background: var(--c-surface-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- コードブロック ---------- */
+
+.prose pre {
+  margin: 0;
+  padding: var(--space-4);
+  overflow-x: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-code-bg);
+  font-size: 13.5px;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.prose pre code {
+  display: grid;
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* rehype-pretty-code の2テーマ出力。ダークモードは変数の切り替えだけで済む */
+.prose pre code span {
+  color: var(--shiki-light);
+}
+
+:root[data-theme='dark'] .prose pre code span {
+  color: var(--shiki-dark);
+}
+
+.prose [data-rehype-pretty-code-title] {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--c-border);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--c-surface-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.prose [data-rehype-pretty-code-title] + pre {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+/* ---------- 数式 ---------- */
+
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--space-2) 0;
+}
+
+/* ---------- 汎用カード ---------- */
+
+.card {
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+
+.section-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+/* 区分のバッジはカテゴリの色で塗る（data-category は SECTION_CATEGORY から付ける） */
+.section-badge[data-category='basics'] {
+  background: var(--c-basics-weak);
+  border-color: var(--c-basics-border);
+  color: var(--c-basics);
+}
+
+.section-badge[data-category='engine'] {
+  background: var(--c-engine-weak);
+  border-color: var(--c-engine-border);
+  color: var(--c-engine);
+}
+
+.section-badge[data-category='sampling'] {
+  background: var(--c-sampling-weak);
+  border-color: var(--c-sampling-border);
+  color: var(--c-sampling);
+}
+
+.section-badge[data-category='recipes'] {
+  background: var(--c-recipes-weak);
+  border-color: var(--c-recipes-border);
+  color: var(--c-recipes);
+}

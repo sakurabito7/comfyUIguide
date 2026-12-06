@@ -1,0 +1,14 @@
+.header {
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.title {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(26px, 3.4vw, 36px);
+}
+
+.lead {
+  max-width: 78ch;
+  margin: 0;
+  line-height: 1.95;
+}

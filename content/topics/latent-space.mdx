@@ -1,0 +1,166 @@
+---
+title: 潜在空間と VAE
+englishTitle: Latent Space and VAE
+slug: latent-space
+category: sampling
+section: noise
+kind: concept
+level: 2
+order: 1
+estimatedMinutes: 10
+summary: 拡散モデルは画像そのものではなく、VAE で縦横 1/8 に縮めた「潜在画像」の上で絵を描きます。計算量が数十分の一になるからです。KSampler の中の処理はすべて潜在空間で行われ、最後に VAE Decode で画像へ戻ります。
+prerequisites:
+  - empty-latent-image
+  - vae-decode
+related:
+  - noise-and-seed
+diagramNode: sampling-latent
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - 潜在空間
+  - latent space
+  - 潜在画像
+  - VAE
+  - 1/8
+tags:
+  - 概念
+  - 潜在画像
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+**潜在空間**は、画像を小さく圧縮して表すための「もう 1 つの画像の世界」です。
+この世界での 1 枚の絵を**潜在画像**（<Socket type="LATENT" />）と呼びます。
+
+| | 普通の画像 | 潜在画像 |
+|---|---|---|
+| 大きさ（作例） | 1024 × 1024 | 128 × 128（縦横 1/8） |
+| 1 マスの中身 | 赤・緑・青の 3 つの数 | 4 つの数（SD1.5・SDXL の場合） |
+| 人が見て分かるか | 分かる | そのままでは分からない |
+
+画像と潜在画像を行き来させる変換器が **VAE** です。
+画像 → 潜在画像が VAE Encode、潜在画像 → 画像が VAE Decode です。
+
+## なぜ潜在空間で描くのか
+
+**計算が軽くなるから**です。作例で数の個数を比べると次のとおりです。
+
+- 画像：1024 × 1024 × 3 ＝ 約 315 万個
+- 潜在画像：128 × 128 × 4 ＝ 約 6.6 万個
+
+およそ 48 分の 1 です。KSampler は同じ計算を何十回もくり返すので、この差がそのまま速さとメモリの差になります。
+VAE は「人の目に大事な情報はほぼ残したまま縮める」ように学習されているので、小さくしても絵が描けます。
+
+## ワークフローのどこで出てくるか
+
+KSampler の入力から出力までは、すべて潜在空間です。
+
+```
+Empty Latent Image ─▶ KSampler（潜在空間で描く）─▶ VAE Decode ─▶ 画像
+```
+
+[サンプリングの図](/sampling) の左端の「潜在画像（入力）」がここにあたります。
+
+</Level>
+
+<Level n={2}>
+
+## 潜在画像の入り口と出口
+
+| 入り口（潜在画像を作る） | 出口（潜在画像を使い終える） |
+|---|---|
+| Empty Latent Image：中身が 0 の白紙を作る | VAE Decode：画像に戻す |
+| VAE Encode：手持ちの画像を縮めて入れる（img2img） | 2 段目の KSampler へ渡す（潜在画像のまま描き直す） |
+
+潜在画像のまま扱える処理は、潜在画像のままつなぐのが基本です。
+VAE の往復は完全には元に戻らず、往復のたびに細部が少しずつ変わるためです。
+
+## モデルの系統と潜在空間
+
+潜在空間は、モデルの系統ごとに**別の世界**です。
+
+| 系統 | チャンネル数 | 縮める倍率 |
+|---|---|---|
+| SD1.5・SDXL | 4 | 縦横 1/8 |
+| SD3・Flux | 16 | 縦横 1/8 |
+
+SD1.5 と SDXL はチャンネル数が同じですが、VAE が違うので数の意味も違います。
+系統をまたいで潜在画像を受け渡すと、色が崩れたりエラーになったりします。
+
+## 生成中のプレビュー
+
+KSampler の実行中に途中経過の絵が見えるのは、潜在画像を簡易的に画像へ変換して表示しているからです。
+変換の方法は起動時の設定（`--preview-method`）で選べ、軽い近似（latent2rgb）や小型の VAE（TAESD）が使われます。
+本物の VAE Decode ではないので、途中経過の色や細部は完成画像と少し違います。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="潜在画像は、画像を 1/8 に縮小したサムネイルである。"
+  right="大きさは 1/8 ですが、中身は色ではなく VAE が学習した 4 つ（または 16 個）の特徴量です。サムネイルのように縮小しただけの画像を KSampler に渡しても、意味のある絵にはなりません。"
+/>
+
+<Misconception
+  wrong="VAE Decode が細部を描き足しているので、VAE を変えれば構図も変わる。"
+  right="構図や形は KSampler が潜在空間で決め終えています。VAE が変えられるのは色味や細かな質感までです。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+img2img では、手持ちの画像を VAE Encode で潜在空間へ入れてから KSampler に渡します。
+
+<ApiJson
+  points={[
+    'VAEEncode は pixels（IMAGE）と vae（VAE）を受け取り、LATENT を返します。VAE Decode のちょうど逆です。',
+    'ノード 10 は画像を読み込む LoadImage です。ここで作った LATENT を Empty Latent Image の代わりに KSampler の latent_image へつなぎます。',
+  ]}
+>
+
+```json
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "fox.png" }
+  },
+  "11": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": ["10", 0],
+      "vae": ["4", 2]
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 数の範囲をそろえる倍率
+
+VAE のエンコーダーが出す数は、そのままだと範囲がモデルの想定より広すぎます。
+そこで系統ごとに決まった倍率を掛けて、だいたい平均 0・ばらつき 1 の範囲にそろえます。
+
+| 系統 | 倍率（scale factor） |
+|---|---|
+| SD1.5 | 0.18215 |
+| SDXL | 0.13025 |
+
+ComfyUI は、モデルの系統から倍率を自動で選び、VAE Encode で掛け、VAE Decode で割り戻しています。
+ノイズを足すときも「ばらつき 1 の乱数」を基準にするので、この範囲合わせがサンプリング全体の前提になっています。
+
+作例の潜在画像の形は <code>{EXAMPLE_LATENT_SHAPE}</code> です（[枚数, チャンネル, 高さ ÷ 8, 幅 ÷ 8]）。
+
+</Level>

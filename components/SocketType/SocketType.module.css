@@ -1,0 +1,56 @@
+.chip {
+  --sock-stroke: var(--c-text-muted);
+  --sock-fill: var(--c-surface-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--sock-stroke);
+  border-radius: 999px;
+  background: var(--sock-fill);
+  color: var(--c-text);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: nowrap;
+  text-decoration: none;
+  vertical-align: baseline;
+}
+
+a.chip:hover {
+  box-shadow: inset 0 0 0 1px var(--sock-stroke);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sock-stroke);
+  flex: none;
+}
+
+.type {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sock-stroke);
+}
+
+.name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.direction {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-text-muted);
+}
+
+:global(:root[data-theme='dark']) .chip {
+  background: color-mix(in srgb, var(--sock-fill) 12%, var(--c-surface));
+}
+
+:global(:root[data-theme='dark']) .type {
+  color: color-mix(in srgb, var(--sock-stroke) 45%, white);
+}

@@ -1,0 +1,177 @@
+---
+title: アップスケールモデル
+englishTitle: Upscale Image (using Model)
+slug: upscale-model
+category: recipes
+section: post-process
+kind: node
+level: 2
+order: 7
+estimatedMinutes: 10
+summary: 画像を拡大する専用の小さなモデル（ESRGAN 系など）を使って、完成した画像を 2 倍・4 倍に大きくするノードです。KSampler の入力は何も変えず、VAE Decode のあと、画像になってから使う後処理です。
+prerequisites:
+  - vae-decode
+related:
+  - hires-fix
+  - model-folders
+diagramNode: recipes-upscale-model
+nodeClass: ImageUpscaleWithModel
+inputs:
+  - "upscale_model: UPSCALE_MODEL"
+  - "image: IMAGE"
+outputs:
+  - "image: IMAGE"
+widgets: []
+changes: IMAGE
+aliases:
+  - アップスケール
+  - 拡大
+  - upscale
+  - ESRGAN
+  - Real-ESRGAN
+  - UpscaleModelLoader
+  - ImageUpscaleWithModel
+tags:
+  - ノード
+  - 後処理
+  - 高解像度
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするノードか
+
+完成した画像を、**拡大専用のモデル**で大きくするノードです。
+普通の拡大（補間）は、画素の間を平均で埋めるだけなのでぼやけます。
+アップスケールモデルは「小さい画像から大きい画像を作る」ことだけを学習した小さなモデルで、輪郭や細かな模様を描き足しながら拡大します。
+
+## KSampler の入力は変えない
+
+ほかの応用テクニックと違い、このノードは KSampler の入力を何も作り替えません。
+**VAE Decode のあと、<Socket type="IMAGE" /> になってから**使う後処理です。
+
+```
+… KSampler → VAE Decode ─IMAGE─▶ Upscale Image (using Model) ─IMAGE─▶ Save Image
+                         Load Upscale Model ─UPSCALE_MODEL─┘
+```
+
+拡大したものを VAE Encode して 2 台目の KSampler で描き直すと、[Hires fix](/topics/hires-fix) になります。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  inputs={[
+    { name: 'upscale_model', type: 'UPSCALE_MODEL', meaning: '拡大専用のモデル', connect: 'Load Upscale Model' },
+    { name: 'image', type: 'IMAGE', meaning: '拡大したい画像', connect: 'VAE Decode、Load Image' },
+  ]}
+  outputs={[
+    { name: 'IMAGE', type: 'IMAGE', meaning: '拡大した画像', connect: 'Save Image、Upscale Image、VAE Encode' },
+  ]}
+/>
+
+ウィジェットはありません。何倍になるかは、つないだモデルで決まります。
+
+## モデルを読み込むノード
+
+アップスケールモデルは、チェックポイントとは別のファイルです。**Load Upscale Model**（内部名 UpscaleModelLoader）で読み込みます。
+
+| ノード | ウィジェット | 出力 |
+|---|---|---|
+| Load Upscale Model | model_name（`models/upscale_models` の中のファイル） | <Socket type="UPSCALE_MODEL" /> |
+
+ファイルの置き場所は [モデルファイルの置き場所](/topics/model-folders) を見てください。
+
+## 倍率はモデルで決まっている
+
+多くのアップスケールモデルは、**倍率が固定**です。ファイル名に `4x` や `2x` と付いていることが多く、4x のモデルなら必ず 4 倍になります。
+
+作例の 1024 × 1024 に 4x のモデルを使うと 4096 × 4096 になります。
+1.5 倍や 2 倍にしたいときは、続けて **Upscale Image**（内部名 ImageScale）や Upscale Image By で目的の大きさまで縮めます。
+
+<ExampleSettings />
+
+## モデルの選び方
+
+モデルによって得意な絵が違います。写真向け、イラスト向け、ノイズや圧縮の荒れを消すのが得意なもの、などがあります。
+同じ画像で 2〜3 種類を試して、絵柄に合うものを選ぶのが近道です。
+アップスケールモデルは、チェックポイントの系統（SD1.5・SDXL など）とは関係なく使えます。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="アップスケールモデルは、拡散モデルのように絵を描き直している。"
+  right="1 回の計算で拡大するだけで、ノイズからくり返し描く処理はありません。そのため KSampler よりずっと速い一方、構図や大きな形を直すことはできません。描き直しも必要なら Hires fix と組み合わせます。"
+/>
+
+<Misconception
+  wrong="Load Checkpoint で読み込んで使える。"
+  right="アップスケールモデルは別の種類のファイルで、Load Upscale Model で読み込みます。models/checkpoints ではなく models/upscale_models に置きます。"
+/>
+
+<Misconception
+  wrong="倍率をウィジェットで 2 倍に指定できる。"
+  right="倍率はモデルで決まっています。4x のモデルで 2 倍にしたいときは、4 倍にしてから Upscale Image で半分に縮めます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    '"30" の UpscaleModelLoader がモデルを読み、"31" の ImageUpscaleWithModel が ["8", 0]（VAE Decode の画像）を拡大します。',
+    '"32" の ImageScale で 2048 × 2048 に縮めています。crop は縦横比が違うときに切り取るかどうかです。',
+    'Save Image の images は ["8", 0] から ["32", 0] につなぎ替えます。',
+  ]}
+>
+
+```json
+{
+  "30": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": { "model_name": "4x_example_upscaler.safetensors" }
+  },
+  "31": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": { "upscale_model": ["30", 0], "image": ["8", 0] }
+  },
+  "32": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": ["31", 0],
+      "upscale_method": "lanczos",
+      "width": 2048,
+      "height": 2048,
+      "crop": "disabled"
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": { "images": ["32", 0], "filename_prefix": "ComfyUI" }
+  }
+}
+```
+
+</ApiJson>
+
+## メモリと区画（タイル）
+
+アップスケールモデルは、画像全体を一度に計算するとメモリを大きく使います。
+そのため ComfyUI は、画像を小さな区画（タイル）に分け、少し重ねながら 1 区画ずつ拡大してつなぎ合わせます。
+メモリが足りないときは、区画をさらに小さくして計算し直します（区画の大きさや重なりは版によって違います）。
+
+モデルの中身は ESRGAN などの畳み込みネットワークで、入力も出力も <Socket type="IMAGE" />（[枚数, 高さ, 幅, 色]、0〜1）です。
+ComfyUI はモデルを読むとき、ファイルの重みの形から構造と倍率を判断しています。
+そのため、ウィジェットで倍率を選ぶ欄がありません。
+
+</Level>

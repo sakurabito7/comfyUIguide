@@ -1,0 +1,74 @@
+.header {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-1);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.meta {
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(24px, 3.2vw, 32px);
+  line-height: 1.35;
+}
+
+.english {
+  display: block;
+  margin-top: 4px;
+  color: var(--c-text-muted);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.summary {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--c-surface-2);
+  line-height: 1.85;
+}
+
+.summaryLabel {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-text-faint);
+}
+
+.shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.prerequisites {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.prerequisitesLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-text-faint);
+}
+
+.nodeClass {
+  font-size: 0.9em;
+}

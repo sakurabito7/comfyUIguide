@@ -1,0 +1,168 @@
+---
+title: Hires fix
+englishTitle: Hires Fix (Two-Pass Generation)
+slug: hires-fix
+category: recipes
+section: change-latent
+kind: workflow
+level: 3
+order: 6
+estimatedMinutes: 12
+summary: 学習した大きさで一度描いてから、その結果を拡大し、2 台目の KSampler で低めの denoise で描き直す 2 段階の方法です。2 台目の KSampler にとっては、latent_image を「拡大した 1 回目の結果」に作り替える img2img です。
+prerequisites:
+  - img2img
+  - denoise
+related:
+  - empty-latent-image
+  - ksampler
+diagramNode: recipes-hires-fix
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: LATENT
+aliases:
+  - ハイレゾ
+  - 高解像度化
+  - 2 段階生成
+  - two pass
+  - Upscale Latent
+  - LatentUpscaleBy
+tags:
+  - ワークフロー
+  - 潜在画像
+  - 高解像度
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするテクニックか
+
+大きな画像を作るための方法です。
+モデルは学習した大きさ（SDXL なら 1024 × 1024 前後）から離れると、人や物が重なる・繰り返すといった崩れ方をします。
+そこで、次の 2 段階に分けます。
+
+1. **1 回目**：学習した大きさで、構図を決める
+2. **拡大**：1 回目の結果を 1.5〜2 倍に拡大する
+3. **2 回目**：拡大したものを下書きにして、低めの denoise で細部を描き直す
+
+構図は 1 回目で決まっているので崩れにくく、細部は 2 回目に大きな解像度で描き込まれます。
+
+## 作り替えるのは LATENT
+
+ノードの数は増えますが、新しい仕組みはありません。
+2 台目の KSampler から見ると、latent_image が「拡大した 1 回目の結果」に変わった [img2img](/topics/img2img) です。
+
+```
+KSampler① ─LATENT─▶ 拡大 ─LATENT─▶ KSampler②（denoise 0.4〜0.6）─▶ VAE Decode
+```
+
+</Level>
+
+<Level n={2}>
+
+## 拡大の 2 つのやり方
+
+| やり方 | つなぎ方 | 特徴 |
+|---|---|---|
+| 潜在画像のまま拡大 | KSampler① → **Upscale Latent By** → KSampler② | ノードが少なく速い。拡大でぼやけるので、denoise を高め（0.5〜0.6 くらい）にする必要がある |
+| 画像にして拡大 | KSampler① → VAE Decode → **画像の拡大** → VAE Encode → KSampler② | VAE の往復が増えるが、[アップスケールモデル](/topics/upscale-model) を使うと拡大の段階で細部が出るので、denoise を低め（0.3〜0.5 くらい）にできる |
+
+<IllustrativeValues />
+
+## 2 台目の KSampler の設定
+
+- **model・positive・negative**：1 台目と同じものをつなぎます
+- **latent_image**：拡大した潜在画像
+- **denoise**：0.4〜0.6 が目安。高すぎると構図が変わって崩れが戻り、低すぎると拡大のぼやけが残ります
+- **steps**：denoise に合わせて予定表の後ろだけが使われるので、1 台目と同じ値で構いません
+- **seed**：1 台目と同じでも違っても構いません
+
+<ExampleSettings highlight="KSampler" />
+
+作例の場合、1 回目は 1024 × 1024、拡大 1.5 倍で 1536 × 1536 を 2 回目に描くことになります。
+2 回目は画素数が 2 倍以上になるので、時間とメモリもそれだけ多く使います。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="Hires fix は、専用の Hires fix ノードを使う機能である。"
+  right="ComfyUI には Hires fix という 1 つのノードはありません。KSampler を 2 台並べ、間に拡大のノードを挟むだけです。他のツールのチェックボックス 1 つの機能を、ノードで組み立てています。"
+/>
+
+<Misconception
+  wrong="最初から大きな Empty Latent Image で描けば、Hires fix と同じ結果になる。"
+  right="学習した大きさから大きく離れると、構図の段階で崩れます。Hires fix は、構図を学習した大きさで決めてしまうことで、この崩れを避けています。"
+/>
+
+<Misconception
+  wrong="2 回目の denoise は高いほど、細部がよく描き込まれる。"
+  right="高くすると、拡大した大きさで構図から描き直すことになり、避けたかった崩れが戻ってきます。描き込みと構図の維持のつり合いを見て決めます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+潜在画像のまま拡大する場合の、既定のワークフローに足す部分です。
+
+<ApiJson
+  points={[
+    '"3" が 1 台目の KSampler（作例の設定そのまま）です。',
+    '"20" の LatentUpscaleBy が ["3", 0] を 1.5 倍にします。upscale_method は拡大の補間方法です。',
+    '"21" が 2 台目の KSampler です。model・positive・negative は 1 台目と同じ参照で、latent_image が ["20", 0]、denoise が 0.5 です。',
+    'VAE Decode の samples は ["3", 0] から ["21", 0] につなぎ替えます。',
+  ]}
+>
+
+```json
+{
+  "20": {
+    "class_type": "LatentUpscaleBy",
+    "inputs": {
+      "samples": ["3", 0],
+      "upscale_method": "nearest-exact",
+      "scale_by": 1.5
+    }
+  },
+  "21": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["20", 0],
+      "seed": 42,
+      "steps": 25,
+      "cfg": 7.0,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 0.5
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": { "samples": ["21", 0], "vae": ["4", 2] }
+  }
+}
+```
+
+</ApiJson>
+
+## 潜在画像の拡大がぼやける理由
+
+Upscale Latent By は、潜在画像の数値を、普通の画像と同じように補間して大きくします。
+ところが潜在画像の 1 マスは 8 × 8 ピクセル分の情報を圧縮したもので、隣り合うマスを補間しても「その間にあるはずの細部」は生まれません。
+そのまま VAE Decode すると、ぼやけたり、細かな模様が乱れたりします。
+
+2 台目の KSampler は、このぼやけた潜在画像にノイズを加えてから描き直すので、細部が新しく描き込まれます。
+denoise を高めにする必要があるのは、ぼやけを消せるだけのノイズを加える必要があるためです。
+画像にしてからアップスケールモデルで拡大する方法は、拡大の段階で細部を作るので、この負担が軽くなります。
+
+</Level>

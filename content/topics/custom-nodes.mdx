@@ -1,0 +1,162 @@
+---
+title: カスタムノードと ComfyUI-Manager
+englishTitle: Custom Nodes and ComfyUI-Manager
+slug: custom-nodes
+category: engine
+section: files
+kind: concept
+level: 2
+order: 100
+estimatedMinutes: 10
+summary: ComfyUI のノードは Python で書かれていて、custom_nodes フォルダにファイルを足すと、ノードの種類を増やせます。ComfyUI-Manager は、カスタムノードを探して入れたり、ワークフローに足りないノードをまとめて入れたりするための道具です。
+prerequisites:
+  - data-types
+related:
+  - model-folders
+  - workflow-files
+  - output-nodes
+diagramNode: engine-custom-nodes
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - カスタムノード
+  - custom nodes
+  - custom_nodes
+  - ComfyUI-Manager
+  - マネージャー
+  - 拡張
+  - 赤いノード
+tags:
+  - ファイル
+  - 拡張
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+ComfyUI に最初から入っているノードは、どれも Python のプログラムです。
+同じ書き方で作ったプログラムを `custom_nodes` フォルダに置くと、
+ComfyUI は起動するときにそれを読み込み、**新しい種類のノード**として使えるようにします。
+これを**カスタムノード**と呼びます。
+
+新しい技術（新しいモデルの読み込み方・新しい制御の方法など）は、
+まずカスタムノードとして公開され、よく使われるものが本体に取り込まれることがよくあります。
+
+## ComfyUI-Manager
+
+カスタムノードを探して入れる・更新する・外すための道具です。
+特に便利なのが、**ワークフローに足りないノードを探して入れる**機能です。
+他の人のワークフローを開いてノードが赤く表示されたら、まずこれを使います。
+
+ComfyUI-Manager 自体も、もとはカスタムノードとして入れるものでした。
+新しい版では本体と一緒に配られる形も用意されていて、入れ方は版によって違います。
+
+</Level>
+
+<Level n={2}>
+
+## 入れ方
+
+- **ComfyUI-Manager から入れる**：一覧から探してインストールし、ComfyUI を再起動する
+- **手で入れる**：配布元のリポジトリを `custom_nodes` の中に置き（git clone など）、必要なら Python のライブラリを入れてから再起動する
+
+どちらの場合も、**再起動しないと読み込まれません**。
+起動時のログに、読み込みに失敗したカスタムノードが表示されるので、動かないときはそこを確かめます。
+
+## 赤いノードの正体
+
+ワークフローを開いて赤く表示されるノードは、「その種類のノードが、この ComfyUI にない」という意味です。
+UI 形式のワークフローには、ノードの種類の名前しか入っていないため、
+対応するカスタムノードが入っていないと、画面は中身を作れません。
+赤いノードを含むワークフローは、実行前の検証でエラーになります。
+
+## 安全について
+
+カスタムノードは**普通の Python プログラム**です。
+ComfyUI を動かしているユーザーの権限で、ファイルの読み書きやネットへの通信など、何でもできます。
+
+- よく使われていて、配布元がはっきりしているものを選ぶ
+- 入れる前に、配布ページの説明や更新の状況を確かめる
+- 不要になったものは外す
+
+ComfyUI-Manager にはセキュリティの設定があり、危険度の高い操作を制限できます。
+
+## 依存関係のぶつかり合い
+
+カスタムノードが使う Python のライブラリの版が、本体や他のカスタムノードとぶつかって、
+入れたあとに別のものが動かなくなることがあります。
+たくさん入れる前に、いまの環境を控えておく（または別の環境で試す）と、戻すのが楽になります。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="カスタムノードは、ComfyUI の画面の中で動く安全な追加部品である。"
+  right="カスタムノードはサーバー側で動く Python プログラムで、パソコンの上で何でもできます。信用できる配布元のものだけを入れてください。"
+/>
+
+<Misconception
+  wrong="赤いノードは、つなぎ方が間違っているという意味である。"
+  right="赤く表示されるのは、そのノードの種類がこの ComfyUI に入っていないときです。つなぎ方の間違いは、実行前の検証で入力が赤く囲まれる、という別の表示になります。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## 最小のカスタムノード
+
+`custom_nodes/my_nodes/__init__.py` という 1 つのファイルだけで、ノードを 1 つ足せます。
+
+<CustomNodeDef
+  simplifications={[
+    '1 つのファイルにまとめています。実際の配布物は、ノードごとにファイルを分け、__init__.py で集めることが多いです。',
+    '昔からある書き方（V1 形式）です。新しい書き方（comfy_api の V3 形式）でも、入力・出力の型を宣言する点は同じです。',
+  ]}
+>
+
+```python
+# custom_nodes/my_nodes/__init__.py
+
+class ScaleLatentValuesExample:
+    """潜在画像の値を定数倍するだけのノード（説明用）"""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "samples": ("LATENT",),
+            "scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.05}),
+        }}
+
+    RETURN_TYPES = ("LATENT",)
+    FUNCTION = "run"
+    CATEGORY = "examples/latent"   # ノード追加メニューでの置き場所
+
+    def run(self, samples, scale):
+        out = samples.copy()                  # LATENT は辞書。元を書き換えない
+        out["samples"] = samples["samples"] * scale
+        return (out,)
+
+
+# ComfyUI はこの 2 つの辞書を見て、ノードを登録する
+NODE_CLASS_MAPPINGS = {"ScaleLatentValuesExample": ScaleLatentValuesExample}
+NODE_DISPLAY_NAME_MAPPINGS = {"ScaleLatentValuesExample": "Scale Latent Values (Example)"}
+```
+
+</CustomNodeDef>
+
+- `NODE_CLASS_MAPPINGS` のキー（`ScaleLatentValuesExample`）が、ワークフローに保存される**ノードの種類の名前**です。API 形式の `class_type` にもこの名前が入ります
+- `NODE_DISPLAY_NAME_MAPPINGS` は画面に出る名前で、変えてもワークフローとの対応は壊れません
+- 受け取った LATENT の辞書を書き換えず、コピーして返しているのは、上流のノードの出力がキャッシュとして使い回されるためです（[実行キャッシュ](/topics/execution-cache)）
+
+キーの名前を後から変えると、そのノードを使って保存したワークフローが開けなく（赤く）なります。
+カスタムノードの作者が名前を変えないのはこのためです。
+
+</Level>

@@ -1,0 +1,11 @@
+# Cloudflare Pages のレスポンスヘッダー設定
+# https://developers.cloudflare.com/pages/configuration/headers/
+#
+# Next.js が出力する /_next/static/ 配下のファイルは内容ハッシュ付きの名前なので、
+# 中身が変われば必ず別のURLになる。長期キャッシュして安全。
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 全体図SVGも内容が変わらない限り再取得は不要（更新時は即時反映されるよう短めにする）
+/assets/*
+  Cache-Control: public, max-age=3600, must-revalidate

@@ -1,0 +1,180 @@
+---
+title: 実行キャッシュ
+englishTitle: Execution Cache
+slug: execution-cache
+category: engine
+section: execution
+kind: concept
+level: 2
+order: 60
+estimatedMinutes: 10
+summary: ComfyUI は、前回の実行と入力が同じノードを実行し直さず、前回の出力を使い回します。値を変えると、そのノードと、そこから先につながるノードだけが実行されます。2 回目からの生成が速いのはこのためです。
+prerequisites:
+  - queue-and-execution
+related:
+  - ksampler
+  - load-checkpoint
+diagramNode: engine-cache
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - キャッシュ
+  - cache
+  - 再実行
+  - IS_CHANGED
+  - 実行されない
+tags:
+  - 実行
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+既定のワークフローを 1 回実行したあと、KSampler の cfg だけを変えて、もう一度実行したとします。
+このとき実際に動くのは次のノードだけです。
+
+| ノード | 実行されるか | 理由 |
+|---|---|---|
+| Load Checkpoint | されない | 入力（ファイル名）が前回と同じ |
+| CLIP Text Encode ×2 | されない | 入力（CLIP と文字）が前回と同じ |
+| Empty Latent Image | されない | 入力（幅・高さ・枚数）が前回と同じ |
+| KSampler | **される** | cfg が変わった |
+| VAE Decode | **される** | 入力（KSampler の出力）が変わった |
+| Save Image | **される** | 入力（画像）が変わった |
+
+ComfyUI は、前回の実行で各ノードが出したものを覚えておき（**キャッシュ**）、
+入力が同じノードはその結果を使い回します。
+
+## なぜうれしいのか
+
+画像生成でいちばん時間がかかるのは、モデルの読み込みと KSampler です。
+プロンプトや保存の設定だけを変えたときにモデルを読み直さずに済むので、試行錯誤が速くなります。
+「値を変えて、もう一度実行」をくり返す使い方は、このしくみが前提になっています。
+
+</Level>
+
+<Level n={2}>
+
+## 変えた場所から先だけが動く
+
+あるノードの入力が変わると、そのノードの出力が変わる可能性があります。
+すると、その出力を受け取る先のノードも、入力が変わったことになります。
+こうして、**変えたノードから下流（出力ノードの側）**だけが実行し直されます。
+
+上流（Load Checkpoint の側）を変えると、そこから先がすべて動きます。
+チェックポイントを変えたときにほぼ全部が実行し直されるのはこのためです。
+
+## seed の randomize とキャッシュ
+
+KSampler の control_after_generate が randomize（既定値）だと、
+実行のたびに seed が変わるので、KSampler は毎回実行されます。
+同じ絵を保ったまま VAE や保存の設定だけを試したいときは、fixed にしておくと
+KSampler の結果が使い回されて、すぐに終わります。
+
+## 何も起きないとき
+
+何も変えずに実行すると、すべてのノードがキャッシュの対象になり、ほとんど何も実行されません。
+新しい画像も保存されません。
+「実行したのに何も起きない」ときは、まず何か値が変わっているかを確かめてください。
+
+## メモリとの関係
+
+キャッシュは GPU とメインメモリを使います。既定では、直前の実行の結果を中心に覚えています。
+メモリが足りないときに、ComfyUI がモデルを GPU から下ろすことはありますが、
+その場合も次に使うときに読み直されるだけで、結果は変わりません。
+起動時の設定でキャッシュの持ち方を変えることもできます。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="実行ボタンを押すたびに、ワークフローの全部のノードが最初から実行される。"
+  right="前回と入力が同じノードは実行されず、前回の結果が使われます。動くのは、変えたノードとその下流だけです。"
+/>
+
+<Misconception
+  wrong="画像ファイルを上書きしても、Load Image は前回の読み込み結果を使い回してしまう。"
+  right="ファイルを読むノードは、ファイルの中身が変わったかを確かめるしくみ（IS_CHANGED）を持っていて、変わっていれば読み直します。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## 「入力が同じ」の判定
+
+キャッシュが使えるかは、ノードごとに**入力の組み合わせ**で判定されます。
+入力の組み合わせには、ウィジェットの値だけでなく、**上流のノードの入力も**含まれます。
+API 形式で見ると、次の 2 つの KSampler は seed だけが違うので、別のものとして扱われます。
+
+<ApiJson
+  points={[
+    '線でつながった入力（["4", 0] など）は、参照先のノードの入力までさかのぼって比べられます。',
+    'seed が 42 から 43 に変わったので、このノードとその下流はキャッシュが使えません。',
+    'ノード ID が変わっても、入力の中身が同じならキャッシュが使える場合があります（判定の細部は版によって違います）。',
+  ]}
+>
+
+```json
+{
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["5", 0],
+      "seed": 43, "steps": 25, "cfg": 7.0,
+      "sampler_name": "euler", "scheduler": "normal", "denoise": 1.0
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## IS_CHANGED
+
+入力が同じでも結果が変わりうるノードは、`IS_CHANGED` というクラスメソッドで
+「今回は前回と違うか」を ComfyUI に伝えられます。
+返した値が前回と違えば、キャッシュは使われません。
+
+<CustomNodeDef
+  simplifications={[
+    '本体の Load Image は、ファイルの中身のハッシュ（SHA-256）を返して、ファイルが書き換わったら読み直すようにしています。',
+    'ここでは説明のため、毎回違う値（現在時刻）を返して、必ず実行し直す例にしています。',
+  ]}
+>
+
+```python
+import time
+
+
+class AlwaysRunExample:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"text": ("STRING", {"default": ""})}}
+
+    RETURN_TYPES = ("STRING",)
+    FUNCTION = "run"
+    CATEGORY = "examples"
+
+    @classmethod
+    def IS_CHANGED(cls, text):
+        # 前回と違う値を返すと、キャッシュは使われない
+        return time.time()
+
+    def run(self, text):
+        return (f"{text} @ {time.strftime('%H:%M:%S')}",)
+
+
+NODE_CLASS_MAPPINGS = {"AlwaysRunExample": AlwaysRunExample}
+```
+
+</CustomNodeDef>
+
+</Level>

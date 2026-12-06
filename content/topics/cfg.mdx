@@ -1,0 +1,161 @@
+---
+title: CFG
+englishTitle: Classifier-Free Guidance
+slug: cfg
+category: sampling
+section: guidance
+kind: concept
+level: 2
+order: 4
+estimatedMinutes: 10
+summary: cfg は、絵をどれだけ強くプロンプトに寄せるかの値です。KSampler は毎ステップ、ポジティブとネガティブの 2 通りのノイズ予測を出し、その差を cfg 倍して混ぜます。上げるとプロンプトに忠実になり、上げすぎると色が焼けて絵が硬くなります。
+prerequisites:
+  - positive-negative
+  - steps
+related:
+  - samplers-and-schedulers
+diagramNode: sampling-cfg
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - cfg
+  - CFG スケール
+  - guidance
+  - ガイダンス
+  - Classifier-Free Guidance
+  - FluxGuidance
+tags:
+  - 概念
+  - ガイダンス
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+**cfg** は、KSampler のウィジェットの 1 つで、**プロンプトへの寄せ方の強さ**を決めます。
+
+- 低い（1〜3）：自由に描く。プロンプトから外れやすいが、自然な色
+- 中くらい（5〜8）：普通のモデルでよく使う範囲
+- 高い（12〜）：プロンプトに強く寄るが、色が濃く・硬く・焼けたような絵になりやすい
+
+作例の 7.0 は、SDXL でよく使われる値です。
+
+<ExampleSettings highlight="KSampler" />
+
+## しくみをひとことで
+
+[サンプリングの図](/sampling) の「② CFG で合成」がここです。
+KSampler は毎ステップ、モデルに**2 通りの予測**を出させます。
+
+1. ポジティブの条件で見た、ノイズの予測
+2. ネガティブの条件で見た、ノイズの予測
+
+そして「ネガティブ → ポジティブ」の向きの差を **cfg 倍**して、絵をポジティブ側へ押し出します。
+cfg は、この押し出しの強さです。
+
+</Level>
+
+<Level n={2}>
+
+## 式で見る
+
+```
+使う予測 = ネガティブの予測 + cfg × (ポジティブの予測 − ネガティブの予測)
+```
+
+- cfg = 1 → ポジティブの予測そのもの。ネガティブは効かない
+- cfg > 1 → ポジティブ側へ、差を広げる方向に押し出す
+- cfg < 1 → 押し出しが弱まり、ネガティブ側に寄る（ふつうは使わない）
+
+ComfyUI は cfg がちょうど 1.0 のとき、ネガティブ側の計算を省きます。
+そのため cfg = 1 は、ほかの値より**およそ 2 倍速く**なります。
+
+## モデルによって適した値が違う
+
+<IllustrativeValues />
+
+| モデル | cfg の目安 | 補足 |
+|---|---|---|
+| SD1.5 | 6〜9 | |
+| SDXL | 5〜8 | |
+| Lightning・Turbo・LCM など少ないステップ用のモデル | 1〜2 | 高くすると色が焼ける |
+| Flux dev | 1 | 強さは FluxGuidance ノードで決める（下記） |
+
+### Flux の「guidance」は別物
+
+Flux dev は、cfg の効果をあらかじめモデルに覚え込ませた（蒸留した）モデルです。
+そのため KSampler の cfg は 1 にして、ネガティブ側の計算をしません。
+代わりに、**FluxGuidance** ノードで CONDITIONING に「guidance」の値（よく使われるのは 3.5 前後）を書き込み、
+それをモデルに手がかりとして渡します。
+
+名前が似ていますが、KSampler の cfg（2 つの予測を混ぜる）と、Flux の guidance（モデルへの入力の 1 つ）は**仕組みが違います**。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="cfg を上げるほど、絵の質が上がる。"
+  right="上げるほどプロンプトに寄りますが、ある程度を超えると色が濃くなり、輪郭が硬く、ノイズのような模様が出ます。質が上がるのは適切な範囲の中だけです。"
+/>
+
+<Misconception
+  wrong="Flux でもネガティブプロンプトを工夫すれば効く。"
+  right="Flux dev を cfg = 1 で使う限り、ネガティブ側は計算されません。ネガティブを効かせたい場合は cfg を 1 より大きくする必要がありますが、そのぶん遅くなり、推奨の使い方からは外れます。"
+/>
+
+<Misconception
+  wrong="cfg と denoise は、どちらも「どれだけ描き直すか」の強さである。"
+  right="cfg はプロンプトへの寄せ方、denoise はどれだけノイズを加えて描き直すかです。img2img で元の絵を残したいときに触るのは denoise です。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+KSampler の中で ①② を受け持つ部分は、CFGGuider という独立したノードとしても使えます。
+
+<ApiJson
+  points={[
+    'CFGGuider は model・positive・negative・cfg をまとめて、GUIDER 型で出力します。「どう予測して、どう混ぜるか」を 1 つにまとめた部品です。',
+    'Flux のように cfg を使わないモデルでは、positive だけを受け取る BasicGuider を使います。',
+  ]}
+>
+
+```json
+{
+  "11": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "cfg": 7.0
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 計算の中身
+
+各ステップで、モデルにはポジティブ用とネガティブ用の 2 回分の入力をまとめて渡し（メモリが許せば 1 回の計算にまとめます）、
+2 つの予測を上の式で 1 つにします。
+
+この手法は Classifier-Free Guidance（CFG）と呼ばれます。
+もともとは「条件なしの予測」と「条件ありの予測」の差を強める方法で、
+条件なしの部分にネガティブの条件を入れたのがネガティブプロンプトです。
+
+cfg が高いときに色が焼けるのは、差を大きく掛けすぎて、予測の値がモデルの想定より大きな範囲へはみ出すためです。
+これを抑えるために、予測の大きさを補正するノード（RescaleCFG など）や、別の混ぜ方をするサンプラーも用意されています。
+
+</Level>

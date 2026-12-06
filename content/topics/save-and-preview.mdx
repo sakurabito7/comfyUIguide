@@ -1,0 +1,199 @@
+---
+title: Save Image と Preview Image
+englishTitle: Save Image / Preview Image
+slug: save-and-preview
+category: basics
+section: output
+kind: node
+level: 1
+order: 7
+estimatedMinutes: 8
+summary: 画像（IMAGE）を受け取って、ファイルとして保存するのが Save Image、画面に表示するだけなのが Preview Image です。どちらも「出力ノード」で、ワークフローはここから逆にたどって実行するノードを決めます。
+prerequisites:
+  - vae-decode
+related: []
+diagramNode: basics-save-image
+nodeClass: SaveImage
+inputs:
+  - "images: IMAGE"
+outputs: []
+widgets:
+  - filename_prefix
+changes: null
+aliases:
+  - 保存
+  - プレビュー
+  - SaveImage
+  - PreviewImage
+  - output フォルダ
+  - メタデータ
+tags:
+  - ノード
+  - 出力
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするノードか
+
+ワークフローの**終点**に置くノードです。どちらも <Socket type="IMAGE" /> を受け取ります。
+
+| ノード | 何をするか | 画像の置き場所 |
+|---|---|---|
+| Save Image | ファイルとして保存し、画面にも表示する | `output` フォルダ（残る） |
+| Preview Image | 画面に表示するだけ | `temp` フォルダ（ComfyUI を再起動すると消える） |
+
+試行錯誤している間は Preview Image、残したい絵ができたら Save Image、という使い分けができます。
+
+## 出力ノードがないと何も起きない
+
+ComfyUI は、実行ボタンを押すと**出力ノードから線を逆にたどって**、必要なノードだけを実行します。
+Save Image や Preview Image のような出力ノードが 1 つもないワークフローは、実行するものがないためエラーになります。
+逆に、どの出力ノードにもつながっていないノードは、置いてあっても実行されません。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  inputs={[
+    { name: 'images', type: 'IMAGE', meaning: '保存（表示）する画像', connect: 'VAE Decode、画像を加工するノード' },
+  ]}
+  widgets={[
+    {
+      name: 'filename_prefix',
+      valueType: '文字',
+      meaning: 'ファイル名の先頭（Save Image のみ）',
+      typical: 'ComfyUI、fox/test',
+      example: 'ComfyUI',
+    },
+  ]}
+/>
+
+出力ソケットはありません。画像を受け取って、ファイルや画面へ出すのが仕事だからです。
+Preview Image には filename_prefix もなく、入力は images の 1 つだけです。
+
+<ExampleSettings />
+
+## ファイル名の決まり方
+
+Save Image は、`filename_prefix` のあとに 5 桁の通し番号を付けて保存します。
+
+```
+output/ComfyUI_00001_.png
+output/ComfyUI_00002_.png
+```
+
+- `fox/test` のように `/` を入れると、`output/fox` フォルダの中に `test_00001_.png` として保存されます
+- `%date:yyyy-MM-dd%` と書くと、その部分が実行した日付に置き換わります
+- batch_size が 2 以上なら、1 回の実行で通し番号の続いたファイルが複数できます
+
+## 画像にワークフローが入っている
+
+Save Image で保存した PNG には、**その画像を作ったワークフロー**が埋め込まれています。
+PNG を ComfyUI の画面にドラッグ＆ドロップすると、ノードとつながり・すべての設定がそのまま復元されます。
+seed も入っているので、同じ絵を作り直せます。
+
+人に画像を渡すと、ワークフローも一緒に渡ることに注意してください。
+画像を加工・変換するサービスを通すと、埋め込んだ情報が消えることがあります。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="Preview Image で表示した画像も、どこかに保存されている。"
+  right="一時フォルダ（temp）には置かれますが、ComfyUI を再起動すると消えます。残したい画像は、画面の画像を右クリックして保存するか、Save Image に切り替えて実行し直します。"
+/>
+
+<Misconception
+  wrong="同じ設定で 2 回実行すると、同じ画像が 2 枚保存される。"
+  right="何も変えずに実行し直しても、前回の結果が使い回されてどのノードも実行されません。新しい画像も保存されません。seed が randomize なら毎回違う絵になるので、毎回保存されます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    'images の ["8", 0] は VAE Decode の出力です。',
+    'API で実行したとき、保存したファイルの名前は実行結果（history）の outputs に入って返ってきます。',
+    'Preview Image にするときは class_type を PreviewImage にして、filename_prefix を消します。',
+  ]}
+>
+
+```json
+{
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["8", 0],
+      "filename_prefix": "ComfyUI"
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 出力ノードであるという宣言
+
+あるノードが出力ノードかどうかは、ノードの定義に `OUTPUT_NODE = True` と書いてあるかで決まります。
+画像を保存するノードを自作すると、次のような形になります。
+
+<CustomNodeDef
+  simplifications={[
+    'ワークフローの埋め込み（PNG のテキスト情報）と、通し番号の付け方は省いています。本体は output フォルダの中の既存ファイルを数えて番号を決めます。',
+    '保存先は folder_paths.get_output_directory() で得られる output フォルダです。ここでは固定の名前で保存しています。',
+  ]}
+>
+
+```python
+import os
+import numpy as np
+from PIL import Image
+import folder_paths
+
+
+class SaveImageExample:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "images": ("IMAGE",),
+            "filename_prefix": ("STRING", {"default": "example"}),
+        }}
+
+    RETURN_TYPES = ()        # 出力ソケットなし
+    OUTPUT_NODE = True       # 出力ノード。実行はここから逆にたどって決まる
+    FUNCTION = "save"
+    CATEGORY = "examples"
+
+    def save(self, images, filename_prefix):
+        out_dir = folder_paths.get_output_directory()
+        results = []
+        # images は [B, H, W, C] で 0〜1。1 枚ずつ 0〜255 の整数にして保存する
+        for i, image in enumerate(images):
+            array = np.clip(image.cpu().numpy() * 255.0, 0, 255).astype(np.uint8)
+            name = f"{filename_prefix}_{i:05}.png"
+            Image.fromarray(array).save(os.path.join(out_dir, name))
+            results.append({"filename": name, "subfolder": "", "type": "output"})
+        # "ui" に入れた情報が、画面のノードに画像として表示される
+        return {"ui": {"images": results}}
+
+
+NODE_CLASS_MAPPINGS = {"SaveImageExample": SaveImageExample}
+```
+
+</CustomNodeDef>
+
+戻り値の `"ui"` に画像の情報を入れると、画面のノードの中に画像が表示されます。
+Save Image と Preview Image の違いは、保存先のフォルダ（`output` か `temp` か）がほぼすべてです。
+
+</Level>

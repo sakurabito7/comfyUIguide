@@ -1,0 +1,53 @@
+.wrapper {
+  min-width: 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.icon {
+  color: var(--c-text-muted);
+}
+
+.panel {
+  display: none;
+}
+
+.panelOpen {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+/* PC幅では常に展開し、開閉ボタンは隠す */
+@media (min-width: 1100px) {
+  .toggle {
+    display: none;
+  }
+
+  .panel {
+    display: block;
+    margin-top: 0;
+  }
+
+  .wrapper {
+    position: sticky;
+    top: calc(var(--h-header) + var(--space-4));
+    max-height: calc(100vh - var(--h-header) - var(--space-6));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

@@ -1,0 +1,153 @@
+---
+title: VAE Decode
+englishTitle: VAE Decode
+slug: vae-decode
+category: basics
+section: output
+kind: node
+level: 1
+order: 6
+estimatedMinutes: 8
+summary: KSampler が描き終えた潜在画像（LATENT）を、目で見られる普通の画像（IMAGE）に戻すノードです。縦横を 8 倍に広げ、4 チャンネルの数値を色の 3 チャンネルに変えます。
+prerequisites:
+  - ksampler
+related: []
+diagramNode: basics-vae-decode
+nodeClass: VAEDecode
+inputs:
+  - "samples: LATENT"
+  - "vae: VAE"
+outputs:
+  - "image: IMAGE"
+widgets: []
+changes: null
+aliases:
+  - VAE
+  - デコード
+  - decode
+  - VAEDecode
+  - 潜在画像を画像に
+tags:
+  - ノード
+  - 出力
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするノードか
+
+KSampler の出力は、まだ**潜在画像**（<Socket type="LATENT" />）です。
+潜在画像は縦横 1/8 に縮めた数値の集まりで、そのままでは人の目に見える画像ではありません。
+VAE Decode は、それを**普通の画像**（<Socket type="IMAGE" />）に戻します。
+
+```
+LATENT 128 × 128 × 4ch ──VAE Decode──▶ IMAGE 1024 × 1024 × 3色
+```
+
+戻し方を知っているのは、Load Checkpoint から届く <Socket type="VAE" /> です。
+VAE は、画像を潜在画像に縮める方法と、潜在画像から画像に戻す方法の両方を学習した部品です。
+このノードは、そのうち「戻す」ほうを使います。
+
+## ワークフローのどこで出てくるか
+
+KSampler と Save Image の間です。
+潜在画像のまま扱える処理（2 段目の KSampler など）はこのノードより前に、
+画像として扱う処理（保存・拡大・切り抜きなど）はこのノードより後に置きます。
+
+</Level>
+
+<Level n={2}>
+
+## 入力と出力
+
+<NodeInterface
+  inputs={[
+    { name: 'samples', type: 'LATENT', meaning: '戻したい潜在画像', connect: 'KSampler の LATENT' },
+    { name: 'vae', type: 'VAE', meaning: '戻し方を知っている変換器', connect: 'Load Checkpoint の VAE、Load VAE' },
+  ]}
+  outputs={[
+    { name: 'IMAGE', type: 'IMAGE', meaning: '普通の画像', connect: 'Save Image、Preview Image、画像を加工するノード' },
+  ]}
+/>
+
+ウィジェットはありません。結果を決めるのは、どの潜在画像とどの VAE をつないだかだけです。
+
+<ExampleSettings />
+
+作例では、1024 × 1024 の画像が 1 枚できます。
+
+## VAE の選び方
+
+ふつうは、KSampler で使ったのと**同じチェックポイントの VAE** をつなぎます。
+
+- 系統の違う VAE（SDXL の潜在画像に SD1.5 の VAE など）をつなぐと、色が崩れた画像やエラーになります
+- 別配布の VAE を使いたいときは、Load VAE ノードで読み込んで、こちらの vae につなぎ替えます。チェックポイントに入っている VAE より色や細部が良くなることがあります
+
+## 時間とメモリ
+
+VAE Decode は、大きな画像ほど多くのメモリを使います。
+メモリが足りなくなると、ComfyUI は自動で画像を小さな区画（タイル）に分けて戻し直します。
+最初から区画に分けたいときは、VAE Decode (Tiled) ノードを使います。区画の境目がわずかに見えることがあります。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="VAE Decode は、画像を拡大する処理である。"
+  right="潜在画像は最初から「画像を 1/8 に縮めた表現」なので、8 倍に戻しているだけです。もとの大きさを超えて細かくしているわけではありません。拡大はアップスケールの記事で扱います。"
+/>
+
+<Misconception
+  wrong="VAE Decode と VAE Encode を何度往復させても、画像は変わらない。"
+  right="VAE の変換は完全には元に戻りません。往復するたびに細部が少しずつ変わります。潜在画像のままで済む処理は、なるべく潜在画像のままつなぐのが基本です。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    'samples の ["3", 0] は KSampler の出力、vae の ["4", 2] は Load Checkpoint の 2 番目の出力（VAE）です。',
+    'ウィジェットがないので、inputs は 2 つの参照だけです。',
+  ]}
+>
+
+```json
+{
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["3", 0],
+      "vae": ["4", 2]
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 形の変化
+
+作例では、配列の形が次のように変わります。
+
+| | 型 | 形 | 並び |
+|---|---|---|---|
+| 入力 | <Socket type="LATENT" /> | <code>{EXAMPLE_LATENT_SHAPE}</code> | [枚数, チャンネル, 高さ, 幅] |
+| 出力 | <Socket type="IMAGE" /> | <code>{EXAMPLE_IMAGE_SHAPE}</code> | [枚数, 高さ, 幅, 色] |
+
+並び順が変わっている点に注意してください。
+LATENT はチャンネルが 2 番目（PyTorch でよく使う並び）ですが、
+ComfyUI の IMAGE は**色が最後**に来る並びで、値は 0〜1 の小数です。
+画像を扱うカスタムノードは、この並びを前提に作られています。
+
+内部では、潜在画像を一度モデルごとの決まった倍率で割り戻し（SDXL ならおよそ 1 ÷ 0.13025 倍）、
+VAE のデコーダーに通してから、−1〜1 の値を 0〜1 にそろえています。
+倍率がモデルの系統ごとに違うため、系統の違う VAE を混ぜると色が崩れます。
+
+</Level>

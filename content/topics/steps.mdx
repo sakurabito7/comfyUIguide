@@ -1,0 +1,151 @@
+---
+title: ステップ数
+englishTitle: Steps
+slug: steps
+category: sampling
+section: schedule
+kind: concept
+level: 1
+order: 3
+estimatedMinutes: 8
+summary: steps は、ノイズを取り除く作業を何回に分けて行うかです。KSampler は steps と scheduler から「各回でどれだけノイズを残すか」の予定表（sigmas）を作り、その予定表に沿って 1 歩ずつ進みます。
+prerequisites:
+  - noise-and-seed
+related:
+  - samplers-and-schedulers
+  - denoise
+diagramNode: sampling-steps
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: null
+aliases:
+  - ステップ
+  - steps
+  - sigmas
+  - シグマ
+  - 予定表
+tags:
+  - 概念
+  - スケジュール
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+KSampler は、ノイズを一度に全部取り除くのではなく、**何回かに分けて**少しずつ取り除きます。
+その回数が **steps** です。
+
+- 少なすぎる：ノイズを取り切れず、ぼやけた・描きかけの絵になる
+- ちょうどよい：絵が仕上がる
+- 多すぎる：ほとんど変わらないのに、時間だけかかる
+
+時間は steps にほぼ比例します。作例の 25 は、euler サンプラーで SDXL を使うときによく使われる値です。
+
+<ExampleSettings highlight="KSampler" />
+
+## 予定表（sigmas）
+
+steps を決めると、KSampler はまず**予定表**を作ります。
+「1 回目のあとはノイズをこれだけ残す、2 回目のあとはこれだけ……最後は 0」という数の並びで、
+この 1 つ 1 つの数を **sigma（シグマ）** と呼びます。
+
+予定表の数の減らし方（最初に大きく減らすか、最後に丁寧に減らすか）を決めるのが **scheduler** です（[サンプラーとスケジューラー](/topics/samplers-and-schedulers)）。
+
+</Level>
+
+<Level n={2}>
+
+## steps の目安
+
+<IllustrativeValues />
+
+| 場面 | steps の目安 |
+|---|---|
+| 普通のモデル（SD1.5・SDXL）で euler・dpmpp_2m など | 20〜30 |
+| 試し撮り（構図だけ見たい） | 10〜15 |
+| 少ないステップ用に学習したモデル（Lightning・Turbo・LCM など） | 1〜8（cfg も 1〜2 にする） |
+
+少ないステップ用のモデルで steps を増やしすぎると、かえって絵が崩れることがあります。
+モデルの配布ページにある推奨値を優先してください。
+
+## 1 ステップの重さはサンプラーで違う
+
+多くのサンプラーは 1 ステップでモデルを 1 回呼びますが、heun や dpm_2 のように **1 ステップで 2 回呼ぶ**ものもあります。
+その場合、同じ steps でも時間はおよそ 2 倍になります。
+cfg が 1 以外のときは、さらにポジティブとネガティブの 2 回分を計算しています（[ポジティブとネガティブ](/topics/positive-negative)）。
+
+## denoise との関係
+
+KSampler の steps は、**実際に実行される回数**です。
+denoise を 1 未満にしても、実行される回数は steps のままで、予定表の切り取り方が変わります（[denoise](/topics/denoise)）。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="steps を 2 倍にすれば、絵の質も 2 倍よくなる。"
+  right="ある程度から先はほとんど変わりません。時間は 2 倍かかります。足りない感じがするときは、steps より先に sampler・scheduler・cfg を見直すほうが効果的なことが多いです。"
+/>
+
+<Misconception
+  wrong="steps を変えても、seed が同じなら絵はほぼ同じになる。"
+  right="予定表が変わるので、絵は変わります。特に ancestral 系・SDE 系のサンプラーは途中でもノイズを加えるため、steps を変えると構図ごと変わりやすくなります。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+KSampler の中で予定表を作る部分は、BasicScheduler という独立したノードとしても使えます。
+
+<ApiJson
+  points={[
+    'BasicScheduler は model・scheduler・steps・denoise から予定表を作り、SIGMAS 型で出力します。',
+    'model を受け取るのは、予定表の範囲（最大と最小の sigma）がモデルごとに決まっているからです。',
+    'steps が 25 なら、予定表には 26 個の数が入ります。最初の値（最大のノイズ）から最後の 0 までです。',
+  ]}
+>
+
+```json
+{
+  "13": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": ["4", 0],
+      "scheduler": "normal",
+      "steps": 25,
+      "denoise": 1.0
+    }
+  }
+}
+```
+
+</ApiJson>
+
+## 予定表の形
+
+<IllustrativeValues>
+  <p>下の数は SDXL のおおよその範囲を示す目安です。正確な値はモデルと scheduler で変わります。</p>
+</IllustrativeValues>
+
+SDXL の予定表は、だいたい **14.6 付近から始まって 0.03 付近まで下がり、最後に 0** になります。
+
+```
+sigmas: [14.6, 11.7, 9.5, … , 0.12, 0.03, 0.0]   ← steps + 1 個
+          ↑最初のノイズの量                        ↑完成
+```
+
+1 ステップは、予定表の隣り合う 2 つの数の間を進むことです。
+サンプラーは「いま sigma がこれだけ残っている潜在画像」をモデルに見せ、
+「次の sigma まで減らした潜在画像」を計算します。
+sigma の値は、ノイズのばらつきの大きさ（潜在画像の数の範囲に対して何倍のノイズか）を表しています。
+
+</Level>

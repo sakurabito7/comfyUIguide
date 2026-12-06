@@ -1,0 +1,219 @@
+---
+title: モデル系統ごとの違い
+englishTitle: Model Families
+slug: model-families
+category: recipes
+section: model-family
+kind: concept
+level: 2
+order: 8
+estimatedMinutes: 15
+summary: SD1.5・SDXL・SD3.5・Flux などのモデルの系統を替えると、KSampler の 3 つの入力がまとめて変わります。ローダーの組み方・潜在画像のチャンネル数・得意な大きさ・cfg とネガティブの使い方・使える LoRA や ControlNet が、系統ごとに違います。
+prerequisites:
+  - load-checkpoint
+  - empty-latent-image
+  - cfg
+related:
+  - lora
+  - controlnet
+  - model-folders
+  - latent-space
+diagramNode: recipes-model-families
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: ALL
+aliases:
+  - SD1.5
+  - SDXL
+  - SD3.5
+  - Flux
+  - モデルの種類
+  - Load Diffusion Model
+  - DualCLIPLoader
+  - TripleCLIPLoader
+  - FluxGuidance
+  - 動画モデル
+tags:
+  - 応用
+  - モデル系統
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何のことか
+
+画像生成モデルには、作られた時期や仕組みの違う**系統**があります。
+同じ ComfyUI でも、系統を替えると、組むべきワークフローが変わります。
+
+| 系統 | ひとことで |
+|---|---|
+| SD1.5 | 古くからある小さめのモデル。対応する LoRA・ControlNet が非常に多い |
+| SDXL | このサイトの作例の系統。1024 前後の画像が得意 |
+| SD3.5 | テキストエンコーダーが 3 つになり、文字の理解が強くなった |
+| Flux | 大きなモデル。cfg の使い方が他と大きく違う |
+
+## KSampler のどの入力が変わるか
+
+**3 つとも**変わります。応用の地図で「3 つとも変わる」の枠に置いているのはこのためです。
+
+- <Socket type="MODEL" />：拡散モデルの仕組み（UNet か Transformer か）が違う
+- <Socket type="CONDITIONING" />：テキストエンコーダーの数と種類が違う
+- <Socket type="LATENT" />：潜在画像のチャンネル数（4 か 16 か）が違う
+
+ただし KSampler そのものは同じです。「どの系統でも、3 つの入力を用意して KSampler に渡す」という形は変わりません。
+
+</Level>
+
+<Level n={2}>
+
+## 系統ごとの組み方
+
+<IllustrativeValues>
+  <p>下の表の大きさ・cfg・steps はよく使われる目安です。同じ系統でも、配布されているモデルごとに推奨値が違います。</p>
+</IllustrativeValues>
+
+| | SD1.5 | SDXL | SD3.5 | Flux（dev） |
+|---|---|---|---|---|
+| 読み込み | Load Checkpoint | Load Checkpoint | Load Checkpoint、または部品ごと | 部品ごと（Load Diffusion Model ほか） |
+| テキストエンコーダー | CLIP-L | CLIP-L ＋ OpenCLIP bigG | CLIP-L ＋ CLIP-G ＋ T5-XXL | CLIP-L ＋ T5-XXL |
+| 潜在画像のチャンネル | 4 | 4 | 16 | 16 |
+| 白紙の潜在画像 | Empty Latent Image | Empty Latent Image | EmptySD3LatentImage | EmptySD3LatentImage |
+| 得意な大きさ | 512 前後 | 1024 前後 | 1024 前後 | 1024 前後 |
+| cfg | 7 前後 | 5〜8 | 4〜5 前後 | 1.0（代わりに FluxGuidance） |
+| ネガティブ | 効く | 効く | 効く | cfg 1 では効かない |
+
+## 部品ごとに読む系統
+
+SD3.5 や Flux は、拡散モデル・テキストエンコーダー・VAE が**別々のファイル**で配られることが多くあります。
+そのときは Load Checkpoint の代わりに、部品ごとのローダーで読みます。
+
+| 読むもの | ノード | 置き場所 |
+|---|---|---|
+| 拡散モデル（MODEL） | Load Diffusion Model | `models/diffusion_models` |
+| テキストエンコーダー（CLIP） | DualCLIPLoader（2 つ）・TripleCLIPLoader（3 つ） | `models/text_encoders` |
+| VAE | Load VAE | `models/vae` |
+
+3 つのローダーの出力をそれぞれ KSampler・CLIP Text Encode・VAE Decode につなげば、
+あとは基本ワークフローと同じ形になります。Load Checkpoint の 3 つの出力を、3 つのノードに分けただけです。
+
+## Flux の cfg とネガティブ
+
+Flux dev は、「cfg をかけたときの結果」を 1 回の計算で出すように学習されています（ガイダンス蒸留）。
+そのため次のように使います。
+
+- KSampler の `cfg` は **1.0** にする
+- プロンプトへの寄せ方は、ポジティブの条件に **FluxGuidance** ノードを挟んで決める（3.5 前後がよく使われる）
+- `cfg = 1` では[ネガティブの計算が省かれる](/topics/positive-negative)ので、ネガティブプロンプトは効かない
+
+ネガティブ入力はつなぐ必要がありますが、中身は空で構いません。
+高速版の Flux schnell は、さらに少ない steps（4 前後）で描くように作られています。
+
+## LoRA・ControlNet は系統ごと
+
+[LoRA](/topics/lora) と [ControlNet](/topics/controlnet) のファイルは、学習に使った系統専用です。
+SDXL のチェックポイントには SDXL 用の LoRA・ControlNet を使います。
+配布ページに書かれている「Base Model」の欄で確かめてください。
+
+## 動画モデル
+
+Wan・HunyuanVideo・LTX-Video などの動画モデルも、ComfyUI では同じ形で動きます。
+違いは、潜在画像に**時間（フレーム）の次元**が加わることです。
+白紙の潜在画像を作るノードが動画用になり、出力は画像の束として動画ファイルに保存します。
+読み込むノードや推奨設定はモデルごとの差が大きいので、配布元のワークフロー例から始めるのが確実です。
+
+<VersionNote />
+
+## よくある誤解
+
+<Misconception
+  wrong="新しい系統のモデルでも、既定のワークフローの ckpt_name を替えるだけで動く。"
+  right="SD1.5 と SDXL はそれでも動きますが、SD3.5 や Flux は部品が別ファイルだったり、潜在画像のチャンネル数や cfg の使い方が違ったりします。系統に合わせてローダーと Empty Latent を替える必要があります。"
+/>
+
+<Misconception
+  wrong="Flux でも cfg を 7 にすれば、プロンプトに忠実になる。"
+  right="Flux dev は cfg 1 を前提に学習されています。cfg を上げると計算が 2 倍になるうえ、色が焼けたような絵になりがちです。寄せ方は FluxGuidance で調整します。"
+/>
+
+<Misconception
+  wrong="大きいモデルほど、どんな用途でも良い結果になる。"
+  right="系統ごとに得意な大きさや、使える LoRA・ControlNet の数が違います。必要な追加ファイルが多くそろっているのは古い系統のことも多く、目的に合わせて選びます。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る（Flux dev の組み方）
+
+<ApiJson
+  points={[
+    'Load Checkpoint の代わりに、UNETLoader（Load Diffusion Model）・DualCLIPLoader・VAELoader の 3 つで部品を読みます。',
+    'DualCLIPLoader の type を "flux" にすると、CLIP-L と T5-XXL を Flux 用に組み合わせます。',
+    'FluxGuidance がポジティブの条件に guidance の値を書き足し、KSampler の cfg は 1.0 にします。',
+    '白紙の潜在画像は 16 チャンネルの EmptySD3LatentImage で作ります。',
+  ]}
+>
+
+```json
+{
+  "30": {
+    "class_type": "UNETLoader",
+    "inputs": { "unet_name": "flux1-dev.safetensors", "weight_dtype": "default" }
+  },
+  "31": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "type": "flux"
+    }
+  },
+  "32": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "ae.safetensors" }
+  },
+  "33": {
+    "class_type": "CLIPTextEncode",
+    "inputs": { "clip": ["31", 0], "text": "..." }
+  },
+  "34": {
+    "class_type": "FluxGuidance",
+    "inputs": { "conditioning": ["33", 0], "guidance": 3.5 }
+  },
+  "35": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": { "width": 1024, "height": 1024, "batch_size": 1 }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["30", 0], "positive": ["34", 0], "negative": ["36", 0],
+      "latent_image": ["35", 0], "cfg": 1.0
+    }
+  }
+}
+```
+
+</ApiJson>
+
+ノード 36 は空のプロンプトの CLIP Text Encode です（省略）。
+基本ワークフローとの違いは、**3 つの入力の作り方だけ**です。KSampler・VAE Decode・Save Image の形は同じです。
+
+## 系統の違いはどこで吸収されているか
+
+ComfyUI は、読み込んだファイルの重みの名前と形から系統を判定し、系統ごとの設定をモデルに持たせます。
+
+- 潜在画像の倍率とチャンネル数（[潜在空間と VAE](/topics/latent-space)）
+- ノイズの量の決まり（sigmas の範囲や、SD3・Flux の shift と呼ばれる補正）
+- テキストエンコーダーの組み合わせ方
+
+KSampler は、この設定をモデルから受け取って使います。
+だから、系統が違ってもノードの形は同じで済むのです。
+逆に言えば、**系統の違う部品を混ぜる**（SDXL の MODEL に Flux の VAE など）と、この前提が崩れてエラーや崩れた絵になります。
+
+</Level>

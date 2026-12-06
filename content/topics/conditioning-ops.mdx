@@ -1,0 +1,182 @@
+---
+title: Conditioning の結合・領域指定
+englishTitle: Combining and Placing Conditioning
+slug: conditioning-ops
+category: recipes
+section: change-conditioning
+kind: workflow
+level: 3
+order: 3
+estimatedMinutes: 14
+summary: 複数のプロンプトを混ぜる・つなぐ、画像の一部にだけ効かせる、サンプリングの一部の段階だけで効かせる、といった操作を CONDITIONING に加えるノード群です。どれも CLIP Text Encode と KSampler の間に挟み、KSampler へ渡す条件を作り替えます。
+prerequisites:
+  - clip-text-encode
+  - positive-negative
+related:
+  - controlnet
+  - cfg
+diagramNode: recipes-conditioning-ops
+nodeClass: null
+inputs: []
+outputs: []
+widgets: []
+changes: CONDITIONING
+aliases:
+  - ConditioningCombine
+  - ConditioningConcat
+  - ConditioningAverage
+  - ConditioningSetArea
+  - ConditioningSetMask
+  - ConditioningSetTimestepRange
+  - 領域指定
+  - リージョナルプロンプト
+  - プロンプトの合成
+tags:
+  - 応用
+  - CONDITIONING を変える
+status: published
+lastReviewed: 2026-12-06
+---
+
+<Level n={1}>
+
+## 何をするテクニックか
+
+1 つの CLIP Text Encode に全部を書くと、「左に狐、右に兎」のような指示はうまく伝わりません。
+語が混ざって、両方の特徴を持った動物が出てきたりします。
+
+そこで、**プロンプトを分けて数値にしてから、条件どうしを組み合わせる**ノードを使います。
+できることは大きく 3 つです。
+
+| やりたいこと | 使うノードの例 |
+|---|---|
+| 2 つのプロンプトを混ぜる・つなぐ | Conditioning (Combine)・(Concat)・(Average) |
+| 画像の一部にだけ効かせる | Conditioning (Set Area)・(Set Mask) |
+| サンプリングの一部の段階だけで効かせる | ConditioningSetTimestepRange |
+
+## KSampler のどの入力を変えるか
+
+変えるのは <Socket type="CONDITIONING" /> です。どのノードも CONDITIONING を受け取って CONDITIONING を返すので、
+CLIP Text Encode と KSampler の positive（または negative）の間に挟みます。
+
+```
+CLIP Text Encode（狐）─▶ Set Area（左半分）─┐
+                                           ├─▶ Combine ─▶ KSampler の positive
+CLIP Text Encode（兎）─▶ Set Area（右半分）─┘
+```
+
+MODEL と LATENT は変わりません。
+
+</Level>
+
+<Level n={2}>
+
+## 混ぜる 3 つの方法
+
+名前が似ていますが、混ぜ方がまったく違います。
+
+| ノード | 混ぜ方 | 向いている使い方 |
+|---|---|---|
+| Conditioning (Combine) | 2 つの条件を**別々に**モデルに通し、ノイズの予測を混ぜる | 領域指定した条件をまとめる |
+| Conditioning (Concat) | 2 つの条件の数値の並びを**後ろにつなげる** | 長いプロンプトを区切って足す |
+| Conditioning (Average) | 2 つの条件の数値を**割合で平均する** | 2 つの雰囲気の中間を作る |
+
+Combine は条件ごとにモデルの計算が増えるので、つなぐほど遅くなります。
+Concat と Average は 1 つの条件にまとめてから計算するので、速さはほぼ変わりません。
+
+## 場所を決める
+
+- **Conditioning (Set Area)**：幅・高さ・位置（x, y）をピクセルで指定し、その長方形の中だけで条件を効かせます。値は 8 の倍数に丸められます
+- **Conditioning (Set Mask)**：<Socket type="MASK" /> で形を指定します。長方形でない場所（人物の形など）に効かせたいときに使います
+
+場所を決めた条件は、必ず **Combine** でまとめてから KSampler に渡します。
+画像全体に効く条件（背景や画風）も 1 つ Combine に入れておくと、場所を指定していない部分が崩れにくくなります。
+
+## 段階を決める
+
+ConditioningSetTimestepRange は、サンプリング全体（0〜1）のどの範囲で条件を効かせるかを決めます。
+たとえば構図を決める前半（0〜0.4）と細部を描く後半（0.4〜1）で別のプロンプトを使い、Combine でまとめます。
+前半は大まかな形、後半は細部に効きやすいという性質を使ったテクニックです。
+
+<ExampleSettings highlight="CLIP Text Encode" />
+
+作例に応用するなら、ポジティブの CLIP Text Encode を「狐」と「雪の森」の 2 つに分け、
+狐だけを画像の中央に Set Area して Combine する、という形になります。
+
+<VersionNote>
+  <p>
+    条件を操作するノードはカスタムノードにも多く、領域指定をまとめて扱えるものもあります。
+    ここでは本体に入っているノードだけを扱っています。
+  </p>
+</VersionNote>
+
+## よくある誤解
+
+<Misconception
+  wrong="Combine と Concat は同じで、どちらを使っても結果は変わらない。"
+  right="Combine は条件ごとに別々に予測してから混ぜ、Concat は 1 つの長い条件にまとめてから予測します。領域指定した条件をまとめるのは Combine の役目で、Concat では場所の情報が生きません。"
+/>
+
+<Misconception
+  wrong="Set Area で指定した範囲の外には、その条件はまったく影響しない。"
+  right="効くのは範囲の中だけですが、範囲の中で描かれたものが周りとつながるように描かれるので、境目の近くには影響が出ます。範囲の境目が不自然なときは、範囲を少し広めに取ります。"
+/>
+
+</Level>
+
+<Level n={3}>
+
+## API 形式で見る
+
+<ApiJson
+  points={[
+    'ノード 20 と 21 は、別々のプロンプトを数値にした CLIP Text Encode です（text は省略）。',
+    '22 は 20 の条件を左半分（x=0、幅 512）に、23 は 21 の条件を右半分（x=512）に限定しています。',
+    '24 の ConditioningCombine で 2 つをまとめ、KSampler の positive に渡します。',
+  ]}
+>
+
+```json
+{
+  "22": {
+    "class_type": "ConditioningSetArea",
+    "inputs": {
+      "conditioning": ["20", 0],
+      "width": 512, "height": 1024, "x": 0, "y": 0,
+      "strength": 1.0
+    }
+  },
+  "23": {
+    "class_type": "ConditioningSetArea",
+    "inputs": {
+      "conditioning": ["21", 0],
+      "width": 512, "height": 1024, "x": 512, "y": 0,
+      "strength": 1.0
+    }
+  },
+  "24": {
+    "class_type": "ConditioningCombine",
+    "inputs": { "conditioning_1": ["22", 0], "conditioning_2": ["23", 0] }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": { "model": ["4", 0], "positive": ["24", 0], "negative": ["7", 0], "latent_image": ["5", 0] }
+  }
+}
+```
+
+</ApiJson>
+
+## 条件のリストと付属情報
+
+<Socket type="CONDITIONING" /> の実体は **[数値の並び, 付属情報] の組のリスト**でした。
+この形を知ると、各ノードの動きが説明できます。
+
+- **Combine** は、2 つのリストを 1 つのリストに並べるだけです。KSampler はリストの要素ごとに予測を出し、場所と強さで重み付けして混ぜます
+- **Set Area・Set Mask・SetTimestepRange** は、数値の並びには触れず、付属情報に `area`・`mask`・`start_percent` などを書き足します
+- **Concat** は数値の並びを後ろにつなげ（トークンの数が増える）、**Average** は 2 つの数値の並びを割合で混ぜます
+
+ControlNet が付属情報に `control` を書き足すのと同じ仕組みです（[ControlNet](/topics/controlnet)）。
+条件の操作はどれも「リストの要素を増やす」か「付属情報を書き足す」か「数値の並びを直接いじる」かのどれかです。
+
+</Level>

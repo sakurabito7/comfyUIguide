@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="ComfyUI 仕組みガイド">
+  <title>ComfyUI 仕組みガイド</title>
+  <rect x="0" y="0" width="32" height="32" rx="7" fill="#13243b"/>
+  <rect x="4" y="6" width="10" height="6" rx="2" fill="#b39ddb"/>
+  <rect x="4" y="14" width="10" height="6" rx="2" fill="#ffa931"/>
+  <rect x="4" y="22" width="10" height="6" rx="2" fill="#ff9cf9"/>
+  <rect x="18" y="6" width="10" height="22" rx="3" fill="#5fb0ec"/>
+</svg>
