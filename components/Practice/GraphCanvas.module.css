@@ -18,6 +18,35 @@
   font-size: 14px;
 }
 
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.zoom {
+  display: inline-flex;
+}
+
+.zoom .toolButton {
+  min-width: 40px;
+  border-radius: 0;
+}
+
+.zoom .toolButton:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.zoom .toolButton:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.zoom .toolButton + .toolButton {
+  margin-left: -1px;
+}
+
+.toolButton,
 .arrangeButton {
   padding: 6px 14px;
   border: 1px solid var(--c-border-strong);
@@ -30,10 +59,12 @@
   cursor: pointer;
 }
 
+.toolButton:hover:not(:disabled),
 .arrangeButton:hover:not(:disabled) {
   background: var(--c-surface-2);
 }
 
+.toolButton:disabled,
 .arrangeButton:disabled {
   cursor: default;
   opacity: 0.6;
@@ -67,9 +98,16 @@
 .svg {
   display: block;
   min-width: 100%;
+  /* サイト全体の svg { max-width: 100% } を打ち消す。縮めると右側が切れてスクロールもできなくなる */
+  max-width: none;
   user-select: none;
   -webkit-user-select: none;
   font-family: var(--font-sans);
+  cursor: grab;
+}
+
+.svg[data-panning='true'] {
+  cursor: grabbing;
 }
 
 .link {

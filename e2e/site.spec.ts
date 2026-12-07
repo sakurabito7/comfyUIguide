@@ -150,4 +150,37 @@ test.describe('接続練習', () => {
     await page.mouse.up();
     await expect(box).not.toHaveAttribute('transform', before!);
   });
+
+  test('大きなワークフローも右側まで見られる（全体表示・背景のドラッグ）', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'マウスでのドラッグはデスクトップ幅で確かめる');
+    await page.goto('/practice');
+    await page.getByRole('button', { name: /img2img に変える/ }).click();
+    const view = page.getByRole('group', { name: /^ワークフローのキャンバス/ });
+    const canvas = view.locator('svg');
+    await page.getByRole('button', { name: '自動で並べる' }).click();
+
+    // 等倍では右側がはみ出すが、キャンバスは縮まずにスクロールできる
+    await page.getByRole('button', { name: /^等倍に戻す/ }).click();
+    await expect(canvas).toHaveAttribute('width', /\d+/);
+    const size = await view.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+    expect(size.sw).toBeGreaterThan(size.cw);
+    const svgWidth = Number(await canvas.getAttribute('width'));
+    expect((await canvas.boundingBox())!.width).toBeCloseTo(svgWidth, 0);
+
+    // 何も無いところを左へドラッグすると、右側が見えてくる
+    await view.evaluate((el) => el.scrollTo(0, 0));
+    await view.scrollIntoViewIfNeeded();
+    const rect = (await view.boundingBox())!;
+    const y = rect.y + rect.height - 20;
+    await page.mouse.move(rect.x + rect.width - 30, y);
+    await page.mouse.down();
+    await page.mouse.move(rect.x + rect.width - 330, y, { steps: 6 });
+    await page.mouse.up();
+    expect(await view.evaluate((el) => el.scrollLeft)).toBeGreaterThan(200);
+
+    // 全体を表示すると縮小して、左上から表示し直す
+    await page.getByRole('button', { name: '全体を表示' }).click();
+    await expect(page.getByRole('button', { name: /^等倍に戻す/ })).not.toHaveText('100%');
+    expect(await view.evaluate((el) => el.scrollLeft)).toBe(0);
+  });
 });

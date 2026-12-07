@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
 import { getNodeDef } from '@/data/nodes';
 import { getSocketType } from '@/data/socket-types';
@@ -11,6 +11,7 @@ import styles from './GraphCanvas.module.css';
  * 接続練習のキャンバス。ComfyUI の画面と同じく、ノードを箱で、線をデータ型の色の曲線で描く。
  *
  * - 箱はドラッグで自由に動かせる（位置はこの部品の中だけで持ち、グラフのデータには入れない）
+ * - 何も無いところをドラッグすると画面が動く。縮小・拡大・全体表示もできる
  * - 出力の丸から入力の丸へドラッグするか、2 つを順にクリックすると線をつなげる
  * - キーボードと読み上げでは、下のノード一覧で同じ操作ができる（ここはマウス・タッチ向けの補助）
  */
@@ -27,6 +28,13 @@ const GAP_X = 80; // 列のあいだ
 const GAP_Y = 28; // 箱のあいだ
 const MARGIN = 24; // キャンバスの端との余白
 const EXTRA = 240; // 箱をさらに右・下へ動かせるよう、キャンバスに足す余白
+const MIN_SCALE = 0.4;
+const MAX_SCALE = 1.5;
+const EDGE = 40; // ドラッグ中、枠の端からこの幅に入ると自動でスクロールする
+
+function clampScale(value: number): number {
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(value * 100) / 100));
+}
 
 function nodeHeight(classType: string): number {
   const def = getNodeDef(classType);
@@ -116,8 +124,13 @@ export function GraphCanvas({
   // 後から触った箱を上に重ねる（配列の後ろほど手前）
   const [stack, setStack] = useState<string[]>([]);
   const [pointer, setPointer] = useState<Point | null>(null);
+  const [scale, setScale] = useState(1);
+  const [panning, setPanning] = useState(false);
   const drag = useRef<
-    { kind: 'node'; id: string; dx: number; dy: number } | { kind: 'link'; from: string; slot: number } | null
+    | { kind: 'node'; id: string; dx: number; dy: number }
+    | { kind: 'link'; from: string; slot: number }
+    | { kind: 'pan'; x: number; y: number; left: number; top: number }
+    | null
   >(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -154,7 +167,11 @@ export function GraphCanvas({
     const last = addedKey.split(',').filter(Boolean).pop();
     if (last && scrollRef.current) {
       const pos = placed[last];
-      scrollRef.current.scrollTo({ left: Math.max(0, pos.x - MARGIN), top: Math.max(0, pos.y - MARGIN), behavior: 'smooth' });
+      scrollRef.current.scrollTo({
+        left: Math.max(0, (pos.x - MARGIN) * scaleRef.current),
+        top: Math.max(0, (pos.y - MARGIN) * scaleRef.current),
+        behavior: 'smooth',
+      });
     }
     // placed は毎回作り直すので依存に入れない（addedKey が変わったときだけ確定すればよい）
   }, [addedKey, nodeKey]);
@@ -167,9 +184,77 @@ export function GraphCanvas({
     height = Math.max(height, pos.y + nodeHeight(node.classType));
   }
 
+  // 枠の中に全体が収まる倍率（大きくはしない）
+  const fitScale = (positions: Positions): number => {
+    const view = scrollRef.current;
+    if (!view) return 1;
+    let right = 0;
+    let lower = 0;
+    for (const node of graph.nodes) {
+      const pos = positions[node.id] ?? placed[node.id];
+      right = Math.max(right, pos.x + W);
+      lower = Math.max(lower, pos.y + nodeHeight(node.classType));
+    }
+    const room = Math.min((view.clientWidth - 4) / (right + MARGIN), (view.clientHeight - 4) / (lower + MARGIN));
+    // 小さくしすぎると文字が読めないので 60% までにとどめ、残りはドラッグやスクロールで見る
+    return clampScale(Math.min(1, Math.max(0.6, room)));
+  };
+
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+
+  // 倍率を変えても、枠の中の基準点（既定は中央）に見えていた場所がずれないようにする
+  const zoomTo = (next: number, anchor?: { x: number; y: number }) => {
+    const view = scrollRef.current;
+    const value = clampScale(next);
+    if (!view || value === scaleRef.current) return;
+    const ax = anchor?.x ?? view.clientWidth / 2;
+    const ay = anchor?.y ?? view.clientHeight / 2;
+    const ratio = value / scaleRef.current;
+    const left = (view.scrollLeft + ax) * ratio - ax;
+    const top = (view.scrollTop + ay) * ratio - ay;
+    scaleRef.current = value;
+    setScale(value);
+    requestAnimationFrame(() => view.scrollTo({ left, top }));
+  };
+
+  // 最初に表示したとき、右や下が切れるなら全体が見える大きさにする
+  useLayoutEffect(() => {
+    setScale(fitScale(positions));
+    // 最初の 1 回だけ
+  }, []);
+
+  // Ctrl（Mac は ⌘）＋ホイールで拡大・縮小する。ページのズームを止めるため passive にしない
+  useEffect(() => {
+    const view = scrollRef.current;
+    if (!view) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const rect = view.getBoundingClientRect();
+      zoomTo(scaleRef.current * (event.deltaY < 0 ? 1.1 : 1 / 1.1), {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      });
+    };
+    view.addEventListener('wheel', onWheel, { passive: false });
+    return () => view.removeEventListener('wheel', onWheel);
+  });
+
   const toLocal = (event: ReactPointerEvent): Point => {
     const rect = svgRef.current!.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+  };
+
+  // 箱や線を引いている途中で枠の端に近づいたら、その向きへスクロールする
+  const scrollNearEdge = (event: ReactPointerEvent) => {
+    const view = scrollRef.current;
+    if (!view) return;
+    const rect = view.getBoundingClientRect();
+    const step = (near: number, far: number) => (near < EDGE ? -16 : far < EDGE ? 16 : 0);
+    const dx = step(event.clientX - rect.left, rect.right - event.clientX);
+    const dy = step(event.clientY - rect.top, rect.bottom - event.clientY);
+    if (dx || dy) view.scrollBy(dx, dy);
   };
 
   const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -201,12 +286,34 @@ export function GraphCanvas({
       drag.current = { kind: 'node', id, dx: at.x - placed[id].x, dy: at.y - placed[id].y };
       svgRef.current!.setPointerCapture(event.pointerId);
       setStack((prev) => [...prev.filter((item) => item !== id), id]);
+      return;
+    }
+    // 何も無いところ：ドラッグで画面を動かす（タッチはブラウザのスクロールに任せる）
+    if (event.pointerType === 'mouse' && scrollRef.current) {
+      event.preventDefault();
+      drag.current = {
+        kind: 'pan',
+        x: event.clientX,
+        y: event.clientY,
+        left: scrollRef.current.scrollLeft,
+        top: scrollRef.current.scrollTop,
+      };
+      svgRef.current!.setPointerCapture(event.pointerId);
+      setPanning(true);
     }
   };
 
   const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
     const current = drag.current;
     if (!current) return;
+    if (current.kind === 'pan') {
+      scrollRef.current?.scrollTo({
+        left: current.left - (event.clientX - current.x),
+        top: current.top - (event.clientY - current.y),
+      });
+      return;
+    }
+    scrollNearEdge(event);
     const at = toLocal(event);
     if (current.kind === 'node') {
       setPositions((prev) => ({
@@ -221,6 +328,7 @@ export function GraphCanvas({
   const onPointerUp = (event: ReactPointerEvent<SVGSVGElement>) => {
     const current = drag.current;
     drag.current = null;
+    setPanning(false);
     if (svgRef.current?.hasPointerCapture(event.pointerId)) svgRef.current.releasePointerCapture(event.pointerId);
     if (current?.kind === 'link') {
       setPointer(null);
@@ -231,9 +339,21 @@ export function GraphCanvas({
     }
   };
 
+  // 並べ直したあと、右や下が切れるなら全体が見える大きさにする
   const arrange = () => {
-    setPositions(autoLayout(graph));
-    scrollRef.current?.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+    const next = autoLayout(graph);
+    setPositions(next);
+    const value = fitScale(next);
+    scaleRef.current = value;
+    setScale(value);
+    scrollRef.current?.scrollTo({ left: 0, top: 0 });
+  };
+
+  const showAll = () => {
+    const value = fitScale(positions);
+    scaleRef.current = value;
+    setScale(value);
+    scrollRef.current?.scrollTo({ left: 0, top: 0 });
   };
 
   const selectedType = selected
@@ -251,10 +371,45 @@ export function GraphCanvas({
       <div className={styles.toolbar}>
         <p className={styles.hint}>
           箱は見出しや本体をドラッグして動かせます。出力の丸（右）から入力の丸（左）へドラッグするとつながります。
+          何も無いところをドラッグすると画面が動きます（Ctrl＋ホイールで拡大・縮小）。
         </p>
-        <button type="button" className={styles.arrangeButton} onClick={arrange} disabled={graph.nodes.length === 0}>
-          自動で並べる
-        </button>
+        <div className={styles.tools}>
+          <div className={styles.zoom} role="group" aria-label="表示の大きさ">
+            <button
+              type="button"
+              className={styles.toolButton}
+              onClick={() => zoomTo(scale / 1.2)}
+              disabled={graph.nodes.length === 0 || scale <= MIN_SCALE}
+              aria-label="縮小"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className={styles.toolButton}
+              onClick={() => zoomTo(1)}
+              disabled={graph.nodes.length === 0}
+              aria-label={`等倍に戻す（いまは ${Math.round(scale * 100)}%）`}
+            >
+              {Math.round(scale * 100)}%
+            </button>
+            <button
+              type="button"
+              className={styles.toolButton}
+              onClick={() => zoomTo(scale * 1.2)}
+              disabled={graph.nodes.length === 0 || scale >= MAX_SCALE}
+              aria-label="拡大"
+            >
+              ＋
+            </button>
+          </div>
+          <button type="button" className={styles.toolButton} onClick={showAll} disabled={graph.nodes.length === 0}>
+            全体を表示
+          </button>
+          <button type="button" className={styles.arrangeButton} onClick={arrange} disabled={graph.nodes.length === 0}>
+            自動で並べる
+          </button>
+        </div>
       </div>
       <div
         ref={scrollRef}
@@ -269,8 +424,9 @@ export function GraphCanvas({
           <svg
             ref={svgRef}
             className={styles.svg}
-            width={width + EXTRA}
-            height={height + EXTRA / 2}
+            data-panning={panning}
+            width={(width + EXTRA) * scale}
+            height={(height + EXTRA / 2) * scale}
             role="img"
             aria-label={`ワークフローの図。ノード ${graph.nodes.length} 個、線 ${graph.links.length} 本`}
             onPointerDown={onPointerDown}
@@ -278,6 +434,7 @@ export function GraphCanvas({
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
           >
+            <g transform={`scale(${scale})`}>
             {/* 線（箱の下に描く） */}
             <g className={styles.links}>
               {graph.links.map((link) => {
@@ -391,6 +548,7 @@ export function GraphCanvas({
                 </g>
               );
             })}
+            </g>
           </svg>
         )}
       </div>
