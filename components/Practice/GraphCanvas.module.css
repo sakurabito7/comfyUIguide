@@ -1,0 +1,178 @@
+.wrapper {
+  margin-bottom: var(--space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.hint {
+  flex: 1 1 280px;
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 14px;
+}
+
+.arrangeButton {
+  padding: 6px 14px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.arrangeButton:hover:not(:disabled) {
+  background: var(--c-surface-2);
+}
+
+.arrangeButton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* ComfyUI の画面に似せた、点の方眼のキャンバス。はみ出す分は中でスクロールする */
+.scroll {
+  overflow: auto;
+  max-height: 640px;
+  min-height: 160px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background-color: var(--c-surface-2);
+  background-image: radial-gradient(var(--c-border-strong) 1px, transparent 1px);
+  background-size: 20px 20px;
+  overscroll-behavior: contain;
+}
+
+.scroll:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  color: var(--c-text-muted);
+  text-align: center;
+}
+
+.svg {
+  display: block;
+  min-width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: var(--font-sans);
+}
+
+.link {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.pending {
+  fill: none;
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+  pointer-events: none;
+}
+
+.node {
+  cursor: grab;
+  touch-action: none;
+}
+
+.node:active {
+  cursor: grabbing;
+}
+
+.box {
+  fill: var(--c-surface);
+  stroke: var(--c-border-strong);
+  stroke-width: 2;
+  filter: drop-shadow(0 2px 3px rgba(30, 52, 79, 0.16));
+}
+
+.node[data-output='true'] .box {
+  stroke: #79a9cd;
+}
+
+.node[data-skipped='true'] .box {
+  stroke-dasharray: 6 4;
+}
+
+.node[data-skipped='true'] {
+  opacity: 0.55;
+}
+
+.node[data-issue='true'] .box {
+  stroke: var(--c-danger);
+}
+
+.header {
+  fill: var(--c-surface-3);
+}
+
+.title {
+  fill: var(--c-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nodeId {
+  fill: var(--c-text-muted);
+  font-weight: 600;
+}
+
+.orderBadge {
+  fill: var(--c-basics);
+}
+
+.orderText {
+  fill: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.socket {
+  cursor: crosshair;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.dot {
+  stroke-width: 2;
+}
+
+.socket:hover .dot,
+.socket[data-selected='true'] .dot {
+  stroke-width: 3.5;
+}
+
+.socket[data-compatible='true'] .dot {
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 3px var(--c-focus));
+}
+
+.socketName {
+  fill: var(--c-text);
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.optional {
+  fill: var(--c-text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}

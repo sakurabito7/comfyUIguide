@@ -21,6 +21,7 @@ import {
   type GraphNode,
   type QueueResult,
 } from '@/lib/practice';
+import { GraphCanvas } from './GraphCanvas';
 import styles from './PracticeClient.module.css';
 
 type Selected = { node: string; slot: number } | null;
@@ -48,10 +49,12 @@ export function PracticeClient() {
   const [selected, setSelected] = useState<Selected>(null);
   const [message, setMessage] = useState<Message>({
     kind: 'info',
-    text: '左の一覧からノードを追加し、出力（右側の丸）→ 入力（左側の丸）の順にクリックしてつなぎます。',
+    text: '左の一覧からノードを追加し、出力（右側の丸）から入力（左側の丸）へドラッグするか、順にクリックしてつなぎます。',
   });
   const [result, setResult] = useState<QueueResult | null>(null);
   const [copied, setCopied] = useState(false);
+  // 課題を始め直すたびに増やし、キャンバスの箱の位置を並べ直す
+  const [layoutKey, setLayoutKey] = useState(0);
 
   const checks = useMemo(() => task.checks(graph), [task, graph]);
   const allDone = checks.every((check) => check.done);
@@ -68,6 +71,7 @@ export function PracticeClient() {
     const next = TASKS.find((item) => item.id === id) ?? TASKS[0];
     setTaskId(next.id);
     update(next.start());
+    setLayoutKey((key) => key + 1);
     setSelected(null);
     setMessage({ kind: 'info', text: `課題「${next.title}」を始めました。${next.goal}` });
   };
@@ -246,6 +250,17 @@ export function PracticeClient() {
           <h2 id="graph-heading" className={styles.panelTitle}>
             ワークフロー（{graph.nodes.length} ノード・{graph.links.length} 本の線）
           </h2>
+          <GraphCanvas
+            key={layoutKey}
+            graph={graph}
+            selected={selected}
+            orderIndex={orderIndex}
+            skipped={result?.skipped ?? []}
+            issueNodes={new Set((result?.issues ?? []).flatMap((issue) => (issue.nodeId ? [issue.nodeId] : [])))}
+            onOutput={onOutput}
+            onInput={onInput}
+          />
+          <h3 className={styles.listTitle}>ノードの一覧（設定の変更・キーボードでの接続）</h3>
           {sortedNodes.length === 0 ? (
             <p className={styles.empty}>まだノードがありません。左の一覧から追加してください。</p>
           ) : (

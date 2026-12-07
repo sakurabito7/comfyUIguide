@@ -118,4 +118,36 @@ test.describe('接続練習', () => {
     // API 形式の JSON に、つないだ線が [ノード ID, スロット] で入る
     await expect(page.locator('pre[aria-label="API 形式の JSON"]')).toContainText('"model": [');
   });
+
+  test('キャンバスで出力の丸から入力の丸へドラッグすると線がつながり、箱も動かせる', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'マウスでのドラッグはデスクトップ幅で確かめる');
+    await page.goto('/practice');
+    await page.getByRole('button', { name: /^Load Checkpoint を追加/ }).click();
+    await page.getByRole('button', { name: /^KSampler を追加/ }).click();
+    const canvas = page.locator('svg[aria-label^="ワークフローの図"]');
+    await expect(canvas).toHaveAttribute('aria-label', /ノード 2 個、線 0 本/);
+
+    // 追加した箱は縦に積まれる。#1 の MODEL（右の丸）から #2 の model（左の丸）へドラッグする
+    const output = canvas.locator('[data-side="output"][data-node="1"][data-slot="0"] circle').first();
+    const input = canvas.locator('[data-side="input"][data-node="2"][data-input="model"] circle').first();
+    await output.scrollIntoViewIfNeeded();
+    const from = (await output.boundingBox())!;
+    const to = (await input.boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByRole('status')).toContainText('つなぎました');
+    await expect(canvas).toHaveAttribute('aria-label', /線 1 本/);
+
+    // 箱の見出しをドラッグすると位置が変わる
+    const box = canvas.locator('[data-node-id="2"]');
+    const before = await box.getAttribute('transform');
+    const head = (await box.locator('text').first().boundingBox())!;
+    await page.mouse.move(head.x + 4, head.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(head.x + 120, head.y + 60, { steps: 8 });
+    await page.mouse.up();
+    await expect(box).not.toHaveAttribute('transform', before!);
+  });
 });

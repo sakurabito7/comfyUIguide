@@ -212,6 +212,11 @@
   color: var(--c-text-muted);
 }
 
+.listTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 15px;
+}
+
 .nodes {
   margin: 0;
   padding: 0;
