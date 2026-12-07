@@ -28,8 +28,6 @@ export const PLANNED_TOPICS: PlannedTopic[] = [
   { slug: 'output-nodes', title: '出力ノード', category: 'engine', section: 'execution' },
   { slug: 'workflow-files', title: 'ワークフローの保存形式', category: 'engine', section: 'files' },
   { slug: 'model-folders', title: 'モデルファイルの置き場所', category: 'engine', section: 'files' },
-  { slug: 'download-from-civitai', title: 'Civitai からモデルと LoRA を入れる', category: 'engine', section: 'files' },
-  { slug: 'download-from-huggingface', title: 'Hugging Face からモデルを入れる', category: 'engine', section: 'files' },
   { slug: 'custom-nodes', title: 'カスタムノードと ComfyUI-Manager', category: 'engine', section: 'files' },
   { slug: 'organizing-graphs', title: 'グループ・Reroute・サブグラフ', category: 'engine', section: 'graph' },
   // 基本ワークフロー
@@ -57,6 +55,10 @@ export const PLANNED_TOPICS: PlannedTopic[] = [
   { slug: 'hires-fix', title: 'Hires fix', category: 'recipes', section: 'change-latent' },
   { slug: 'upscale-model', title: 'アップスケールモデル', category: 'recipes', section: 'post-process' },
   { slug: 'model-families', title: 'モデル系統ごとの違い', category: 'recipes', section: 'model-family' },
+  // 外部サイト
+  { slug: 'use-existing-workflows', title: '既存のワークフローを使う', category: 'external', section: 'workflow-sources' },
+  { slug: 'download-from-civitai', title: 'Civitai からモデルと LoRA を入れる', category: 'external', section: 'model-sites' },
+  { slug: 'download-from-huggingface', title: 'Hugging Face からモデルを入れる', category: 'external', section: 'model-sites' },
 ];
 
 export const PLANNED_TOPIC_MAP: ReadonlyMap<string, PlannedTopic> = new Map(

@@ -5,6 +5,7 @@
  *   緑   #0f766e = 仕組み（実行エンジン）
  *   紫   #6941c6 = サンプリング（KSampler の中身）
  *   橙   #a15c16 = 応用
+ *   紅   #a21a5e = 外部サイト（図を持たないカテゴリ）
  * データ型の色は data/socket-types.ts で管理する（ここには置かない）。
  *
  * 色は必ず変数経由で参照する。ダークモードは :root[data-theme="dark"] と
@@ -25,6 +26,9 @@
   --c-recipes: #a15c16;
   --c-recipes-weak: #fff0d8;
   --c-recipes-border: #e4a24b;
+  --c-external: #a21a5e;
+  --c-external-weak: #fbe8f0;
+  --c-external-border: #d489ac;
 
   /* --- 参照元から引き継いだ区分色（部品の装飾で使用） --- */
   --c-encoder: #1665a8;
@@ -123,6 +127,7 @@
   --c-engine-weak: #0d2b28;
   --c-sampling-weak: #241a3d;
   --c-recipes-weak: #3a2a10;
+  --c-external-weak: #2e1020;
   --c-encoder-weak: #10283c;
   --c-decoder-weak: #241a3d;
   --c-head-weak: #3a2a10;

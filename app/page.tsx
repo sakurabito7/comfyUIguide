@@ -114,12 +114,13 @@ export default function HomePage() {
           <strong>基本ワークフロー</strong>・<strong>仕組み</strong>・<strong>応用の地図</strong>へ、
           さらに KSampler から<strong>KSampler の中身</strong>へ降ります。
           どの図のブロックも、クリックすれば入力・出力・ウィジェットまで説明した解説ページに着きます。
+          ワークフローやモデルを手に入れる手順は、図とは別に<strong>外部サイト</strong>のページにまとめています。
         </p>
       </Callout>
 
       <section className={styles.section} aria-labelledby="categories-heading">
         <h2 id="categories-heading" className={styles.sectionTitle}>
-          4 つの入口
+          5 つの入口
         </h2>
         <ul className={styles.diagramCards}>
           {CATEGORY_ORDER.map((category) => {

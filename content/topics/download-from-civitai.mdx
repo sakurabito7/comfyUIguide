@@ -2,16 +2,17 @@
 title: Civitai からモデルと LoRA を入れる
 englishTitle: Downloading from Civitai
 slug: download-from-civitai
-category: engine
-section: files
+category: external
+section: model-sites
 kind: concept
 level: 1
-order: 92
+order: 20
 estimatedMinutes: 10
 summary: Civitai は、利用者が作ったチェックポイントや LoRA が集まるサイトです。種類とベースモデルで絞り込んで探し、ダウンロードしたファイルを models の決まったフォルダに置けば、ComfyUI のローダーで選べるようになります。
 prerequisites:
   - model-folders
 related:
+  - use-existing-workflows
   - download-from-huggingface
   - lora
   - model-families
@@ -58,6 +59,19 @@ ComfyUI に入れる手順は、どのモデルでも同じ 4 段階です。
 | ControlNet | `models/controlnet` | Load ControlNet Model |
 
 フォルダの考え方は [モデルファイルの置き場所](/topics/model-folders) で説明しています。
+
+## ワークフローはあるか
+
+モデルを入れたら、それを使うワークフローが要ります。Civitai では、次の順に探します。
+
+| 状況 | どうするか |
+|---|---|
+| モデルのページにワークフローが付いている | ダウンロードして開く。作者の推奨の組み方と設定がそのまま手に入る |
+| 作例の画像が ComfyUI で作られている | 画像を保存して ComfyUI の画面に落とすと、ワークフローが開くことがある |
+| ワークフローが無い | 同じベースモデルの txt2img のワークフロー（テンプレートなど）を開き、ローダーのファイルだけを選び直す |
+
+チェックポイントや LoRA は、同じベースモデル用のワークフローがあれば、**ファイルを選び直すだけ**で使えます。
+1 からノードを組む必要はほとんどありません。手順は [既存のワークフローを使う](/topics/use-existing-workflows) にまとめています。
 
 ## いちばん大事な確認：ベースモデル
 
@@ -129,6 +143,21 @@ LoRA の使い方は [LoRA](/topics/lora) を見てください。
 Embedding（Textual Inversion）はノードで読み込むのではなく、プロンプトの中に `embedding:名前` と書いて使います。
 たとえば `models/embeddings/my_negative.safetensors` なら、ネガティブプロンプトに `embedding:my_negative` と書きます。
 Embedding もベースモデルごとに作られているので、SD1.5 用のものは SDXL では使えません。
+
+### ワークフローを手に入れる
+
+Civitai には、モデルと同じように**ワークフロー**そのものも公開されています（種類の絞り込みで Workflows を選びます）。
+配られる形は、UI 形式の JSON か、JSON を ZIP にまとめたもの、ワークフローが埋め込まれた PNG です。
+どれも ComfyUI の画面にドラッグ＆ドロップすれば開けます（ZIP は展開してから）。
+
+開いたあとは、次の順に確かめます。
+
+1. **赤いノードがないか**：あればカスタムノードが足りない。ComfyUI-Manager で入れる。知らない作者のものは、配布元や利用者の多さを確かめてから入れる
+2. **ローダーのファイル名**：作者のファイル名のままなので、自分の環境のファイルを選び直す。説明文に、使ったチェックポイントや LoRA のページへのリンクがあることが多い
+3. **ベースモデル**：ワークフローの説明に書かれたベースモデルと、自分のモデルがそろっているか
+
+作例の画像から開く場合、Civitai の画面で表示している画像は変換されていて、ワークフローが消えていることがあります。
+開けないときは、元の画像をダウンロードできるか確かめるか、生成情報（プロンプトや設定）を見ながら、手持ちのワークフローに打ち込みます。
 
 ## 注意すること
 

@@ -211,3 +211,9 @@
   border-color: var(--c-recipes-border);
   color: var(--c-recipes);
 }
+
+.section-badge[data-category='external'] {
+  background: var(--c-external-weak);
+  border-color: var(--c-external-border);
+  color: var(--c-external);
+}

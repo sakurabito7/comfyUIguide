@@ -14,6 +14,7 @@ export const STATIC_ROUTES = [
   '/engine',
   '/sampling',
   '/recipes',
+  '/external',
   '/types',
   '/practice',
   '/topics',

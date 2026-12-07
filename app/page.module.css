@@ -135,6 +135,10 @@
   border-top-color: var(--c-recipes);
 }
 
+.diagramCard[data-category='external'] {
+  border-top-color: var(--c-external);
+}
+
 
 .cardLevel {
   color: var(--c-text-faint);

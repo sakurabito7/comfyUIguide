@@ -8,8 +8,11 @@ import { z } from 'zod';
  * 必須項目が欠けている場合はビルド時に例外を投げる（= ビルドを失敗させる）。
  */
 
-/** カテゴリ。サイトの4枚の階層1・2の図と1対1に対応する。 */
-export const CATEGORIES = ['engine', 'basics', 'sampling', 'recipes'] as const;
+/**
+ * カテゴリ。engine・basics・sampling・recipes はサイトの階層1・2の図と1対1に対応する。
+ * external（外部サイト）だけは図を持たず、記事の一覧だけのカテゴリ。
+ */
+export const CATEGORIES = ['engine', 'basics', 'sampling', 'recipes', 'external'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -17,6 +20,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   basics: '基本ワークフロー',
   sampling: 'サンプリング',
   recipes: '応用',
+  external: '外部サイト',
 };
 
 /** カテゴリの図を載せるページ。パンくず・前後ナビの「全体図へ」の行き先 */
@@ -25,10 +29,11 @@ export const CATEGORY_PAGES: Record<Category, string> = {
   basics: '/basics',
   sampling: '/sampling',
   recipes: '/recipes',
+  external: '/external',
 };
 
 /** 左ナビ・記事一覧でのカテゴリの並び（学ぶ順） */
-export const CATEGORY_ORDER: Category[] = ['basics', 'engine', 'sampling', 'recipes'];
+export const CATEGORY_ORDER: Category[] = ['basics', 'engine', 'sampling', 'recipes', 'external'];
 
 /**
  * 図における配置区分。SVG の data-section と同じ語彙を使う。
@@ -58,6 +63,9 @@ export const SECTIONS = [
   'change-latent',
   'post-process',
   'model-family',
+  // 外部サイト
+  'workflow-sources',
+  'model-sites',
 ] as const;
 export type Section = (typeof SECTIONS)[number];
 
@@ -79,6 +87,8 @@ export const SECTION_LABELS: Record<Section, string> = {
   'change-latent': 'LATENT を変える',
   'post-process': '後処理',
   'model-family': 'モデル系統',
+  'workflow-sources': 'ワークフローを手に入れる',
+  'model-sites': 'モデルを手に入れる',
 };
 
 /** 区分 → 所属カテゴリ。区分の色（バッジ・小地図）はカテゴリの色を使う */
@@ -100,6 +110,8 @@ export const SECTION_CATEGORY: Record<Section, Category> = {
   'change-latent': 'recipes',
   'post-process': 'recipes',
   'model-family': 'recipes',
+  'workflow-sources': 'external',
+  'model-sites': 'external',
 };
 
 /** 左ナビとノード一覧での区分の並び順 */

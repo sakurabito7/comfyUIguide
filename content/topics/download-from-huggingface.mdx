@@ -2,16 +2,17 @@
 title: Hugging Face からモデルを入れる
 englishTitle: Downloading from Hugging Face
 slug: download-from-huggingface
-category: engine
-section: files
+category: external
+section: model-sites
 kind: concept
 level: 2
-order: 94
+order: 30
 estimatedMinutes: 12
 summary: Hugging Face は、企業や研究者がモデルを公開するサイトです。Flux・Qwen-Image・Wan のような新しいモデルは、拡散モデル・テキストエンコーダー（LLM を含む）・VAE の部品に分かれて配られるので、ファイルごとに置くフォルダが違います。
 prerequisites:
   - model-folders
 related:
+  - use-existing-workflows
   - download-from-civitai
   - model-families
 diagramNode: null
@@ -77,6 +78,22 @@ Hugging Face のモデルには、2 つの配り方があります。
 | `ae.safetensors` | black-forest-labs/FLUX.1-schnell | `models/vae` |
 | `clip_l.safetensors` | comfyanonymous/flux_text_encoders | `models/text_encoders` |
 | `t5xxl_fp8_e4m3fn.safetensors` | comfyanonymous/flux_text_encoders | `models/text_encoders` |
+
+## ワークフローはあるか
+
+Hugging Face は**モデルを置く場所**で、ComfyUI のワークフローはふつう別の場所にあります。
+部品に分かれたモデルは組み方が決まっているので、ワークフローを 1 から組むより、次の順で探すのが確実です。
+
+| 探す場所 | 中身 |
+|---|---|
+| ComfyUI のテンプレート | 対応しているモデルなら、まずここ。必要なファイルの入手先（Hugging Face の URL）が書き込まれていて、足りないものを画面から取りに行ける |
+| ComfyUI 公式ドキュメント（docs.comfy.org）の作例 | モデルごとのワークフローと、必要なファイル・置き場所の一覧 |
+| モデルのページ（モデルカード） | 開発元が ComfyUI 用のワークフローを付けたり、リンクを載せたりしていることがある |
+
+**ワークフローが無い場合**は、同じ系統のテンプレートを開き、ファイル名だけを差し替えます。
+たとえば Flux の派生モデルなら、Flux のテンプレートの拡散モデルを差し替えれば動きます。
+系統が違うモデル（SDXL のワークフローに Flux を入れるなど）は、差し替えだけでは動きません。
+手順は [既存のワークフローを使う](/topics/use-existing-workflows) にまとめています。
 
 ## LLM はどこで使うのか
 
@@ -147,6 +164,17 @@ FLUX.1 [dev] や FLUX.1 [schnell] などです。
 
 ダウンロードしたファイルを、部品の役割に合ったフォルダへ移します。
 置いたら ComfyUI の画面を再読み込みし、ローダーの選択肢から選びます。
+
+### テンプレートから入れる（いちばん楽な方法）
+
+ComfyUI が対応しているモデルなら、ファイルを先に探すより、**テンプレートを先に開く**ほうが楽です。
+テンプレートには、どのファイルをどの URL から取り、どのフォルダに置くかが書き込まれています。
+
+- **デスクトップ版**：開く前に必要なファイルの一覧が出て、そのままダウンロードできます。利用条件への同意が要るゲート付きのものは「手で入手する」と表示されるので、上の手順で同意してから取ります
+- **ブラウザで使う版**：足りないファイルを読み込むノードが赤くなり、問題の一覧（Missing Models）にファイル名と置き場所が出ます。そこから取って置き、一覧を再読み込み（Refresh）します
+
+ファイル名がテンプレートと同じなら、置いたあとローダーを選び直す必要もありません。
+ファイル名を変えたり、精度違い（fp16 と fp8）を使ったりしたときは、ローダーで選び直します。
 
 <VersionNote>
   <p>Hugging Face の画面や、Comfy-Org のリポジトリにあるファイル名も変わることがあります。この記事は 2026 年 12 月時点の情報に基づいています。</p>

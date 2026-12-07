@@ -61,6 +61,10 @@
   border-left-color: var(--c-recipes);
 }
 
+.sectionTitle[data-category='external'] {
+  border-left-color: var(--c-external);
+}
+
 
 .list {
   margin: 0;

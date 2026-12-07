@@ -14,7 +14,7 @@ import styles from './CategoryOverview.module.css';
 /**
  * カテゴリのページ（/basics・/engine・/sampling・/recipes）の共通テンプレート。
  *
- * 図があれば図とブロック一覧を、なければ「図は準備中」と記事一覧だけを出す。
+ * 図があれば図とブロック一覧を、なければ記事一覧だけを出す（外部サイトは図を持たない）。
  * 図は makezu スキルで作り、data/diagrams.ts に登録した時点で自動的に表示される。
  */
 export function CategoryOverview({
@@ -41,11 +41,7 @@ export function CategoryOverview({
       <h1>{info.title}</h1>
       <p className={styles.lead}>{info.lead}</p>
 
-      {diagram ? (
-        <InlineDiagram diagramId={diagram.id} caption={diagram.description} />
-      ) : (
-        <p className={styles.pending}>このカテゴリの図は準備中です。</p>
-      )}
+      {diagram ? <InlineDiagram diagramId={diagram.id} caption={diagram.description} /> : null}
 
       {children}
 

@@ -38,6 +38,9 @@ export const SECTIONS = new Set([
   'change-latent',
   'post-process',
   'model-family',
+  // 外部サイト（図は無いが、語彙は lib/schema.ts の SECTIONS とそろえる）
+  'workflow-sources',
+  'model-sites',
 ]);
 
 function attrs(tagSource) {

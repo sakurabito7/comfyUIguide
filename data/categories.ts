@@ -20,7 +20,7 @@ export const CATEGORY_INFO: Record<
     lead:
       'ノードとリンク、データ型、キューに入れてから実行されるまでの流れ、変えたところだけ再計算するキャッシュ。画面の裏で何が起きているかを扱います。',
     question: 'なぜその順番で動くのか',
-    plannedCount: 12,
+    plannedCount: 10,
   },
   sampling: {
     title: 'KSampler の中身',
@@ -35,5 +35,12 @@ export const CATEGORY_INFO: Record<
       'LoRA・ControlNet・img2img・インペイント・Hires fix などを、KSampler へのどの入力を変えるテクニックかで分類します。',
     question: '新しいノードをどこに挟むのか',
     plannedCount: 8,
+  },
+  external: {
+    title: '外部サイトの使い方',
+    lead:
+      'ワークフローは 1 から組むより、テンプレートや配布されているものを開いて直すほうがずっと多くなります。ワークフロー・チェックポイント・LoRA を Civitai や Hugging Face から手に入れ、ComfyUI で動かすまでの手順をまとめます。',
+    question: 'どこから手に入れるのか',
+    plannedCount: 3,
   },
 };
