@@ -380,27 +380,26 @@ export function GraphCanvas({
               className={styles.toolButton}
               onClick={() => zoomTo(scale / 1.2)}
               disabled={graph.nodes.length === 0 || scale <= MIN_SCALE}
-              aria-label="縮小"
             >
-              −
+              <span aria-hidden="true">−</span>
+              <span className="visually-hidden">縮小</span>
             </button>
             <button
               type="button"
               className={styles.toolButton}
               onClick={() => zoomTo(1)}
               disabled={graph.nodes.length === 0}
-              aria-label={`等倍に戻す（いまは ${Math.round(scale * 100)}%）`}
             >
-              {Math.round(scale * 100)}%
+              {Math.round(scale * 100)}%<span className="visually-hidden">（押すと等倍に戻す）</span>
             </button>
             <button
               type="button"
               className={styles.toolButton}
               onClick={() => zoomTo(scale * 1.2)}
               disabled={graph.nodes.length === 0 || scale >= MAX_SCALE}
-              aria-label="拡大"
             >
-              ＋
+              <span aria-hidden="true">＋</span>
+              <span className="visually-hidden">拡大</span>
             </button>
           </div>
           <button type="button" className={styles.toolButton} onClick={showAll} disabled={graph.nodes.length === 0}>

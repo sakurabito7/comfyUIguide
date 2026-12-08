@@ -11,6 +11,7 @@ import type { Category } from '@/lib/schema';
  *   階層1  basics    基本ワークフロー txt2img（既定の 7 ノード）
  *   階層1  recipes   応用の地図（3 つの入力のどれを変えるか）
  *   階層2  sampling  KSampler の中身（ノイズ除去ループ）
+ *   階層2  recipe-*  応用テクニックごとのワークフロー（/recipes/{group} に枠ごとにまとめて載せる）
  *
  * 図は makezu スキルで作り、できたものからここへ足す。
  * SVG とここは1対1必須で、片方だけだとビルド時の検査で失敗する（lib/content.ts）。
@@ -85,6 +86,67 @@ export const DIAGRAMS: DiagramMeta[] = [
     parents: ['comfy'],
   },
 ];
+
+// 応用の地図の 4 つの枠を、テクニックごとのワークフロー図に分けたもの。
+// 基本ワークフローの 7 ノードを灰色で描き、足すノードを色の枠で示す（どこに挟むかが分かるように）。
+// ページへの割り当ては data/recipe-groups.ts。
+const RECIPE_DIAGRAMS: { id: string; title: string; description: string; page: string }[] = [
+  {
+    id: 'recipe-lora',
+    title: 'LoRA を足したワークフロー',
+    description:
+      'Load Checkpoint と、KSampler・CLIP Text Encode の間に LoraLoader を 1 つ挟む。MODEL と CLIP の両方を LoraLoader に通す。',
+    page: '/recipes/model',
+  },
+  {
+    id: 'recipe-controlnet',
+    title: 'ControlNet を足したワークフロー',
+    description:
+      'CLIP Text Encode と KSampler の間に Apply ControlNet を挟み、ControlNet のモデルとヒント画像を横から入れる。',
+    page: '/recipes/conditioning',
+  },
+  {
+    id: 'recipe-conditioning-ops',
+    title: '領域指定と結合を足したワークフロー',
+    description:
+      'プロンプトごとに Conditioning (Set Area) で場所を決め、Conditioning (Combine) でまとめてから KSampler の positive へ入れる。',
+    page: '/recipes/conditioning',
+  },
+  {
+    id: 'recipe-img2img',
+    title: 'img2img のワークフロー',
+    description:
+      'Empty Latent Image の代わりに Load Image → VAE Encode を KSampler の latent_image へ入れ、denoise を 1 より小さくする。',
+    page: '/recipes/latent',
+  },
+  {
+    id: 'recipe-inpainting',
+    title: 'インペイントのワークフロー',
+    description:
+      'img2img と同じく画像を VAE Encode し、Set Latent Noise Mask で Load Image のマスクを添えてから KSampler へ入れる。',
+    page: '/recipes/latent',
+  },
+  {
+    id: 'recipe-hires-fix',
+    title: 'Hires fix のワークフロー',
+    description:
+      '1 台目の KSampler の結果を Upscale Latent By で拡大し、2 台目の KSampler（denoise 0.5 前後）で描き直す。',
+    page: '/recipes/latent',
+  },
+  {
+    id: 'recipe-model-families',
+    title: 'モデル系統を替えたワークフロー（Flux dev）',
+    description:
+      'Load Checkpoint を部品ごとの 3 つのローダーに分け、FluxGuidance と EmptySD3LatentImage を使う。KSampler の cfg は 1.0。',
+    page: '/recipes/families',
+  },
+];
+
+DIAGRAMS.push(
+  ...RECIPE_DIAGRAMS.map(
+    (diagram): DiagramMeta => ({ ...diagram, category: null, level: 2, parents: ['recipes'] }),
+  ),
+);
 
 export function getDiagramMeta(id: string): DiagramMeta | undefined {
   return DIAGRAMS.find((diagram) => diagram.id === id);

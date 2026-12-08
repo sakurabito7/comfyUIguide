@@ -35,6 +35,8 @@ export type Diagram = {
   source: string;
   viewBox: { minX: number; minY: number; width: number; height: number };
   nodes: DiagramNode[];
+  /** リンクではない背景の箱（応用の図の、基本ワークフローのままのノード） */
+  backdrop: { x: number; y: number; width: number; height: number; rx: number }[];
 };
 
 export type DiagramCollection = {

@@ -1,0 +1,79 @@
+.lead {
+  max-width: 76ch;
+  line-height: 1.95;
+}
+
+/* 4 つの枠を行き来するタブ風のリンク。線の色は地図の枠の色 */
+.groups ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groups a {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid var(--c-border-strong);
+  border-left-width: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.groups a:hover {
+  background: var(--c-surface-2);
+}
+
+.groups a[aria-current='page'] {
+  background: var(--c-recipes-weak);
+  border-color: var(--c-recipes-border);
+}
+
+.groups a[data-section='change-model'] {
+  border-left-color: #6941c6;
+}
+
+.groups a[data-section='change-conditioning'] {
+  border-left-color: #b45309;
+}
+
+.groups a[data-section='change-latent'] {
+  border-left-color: #a3238e;
+}
+
+.groups a[data-section='model-family'] {
+  border-left-color: #a15c16;
+}
+
+.contents {
+  margin: 0 0 var(--space-4);
+}
+
+.section {
+  margin-top: var(--space-7);
+  scroll-margin-top: var(--space-6);
+}
+
+.pointsTitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 16px;
+}
+
+.points {
+  max-width: 80ch;
+  line-height: 1.9;
+}
+
+.more {
+  margin-top: var(--space-2);
+  font-weight: 600;
+}
+
+.back {
+  margin-top: var(--space-7);
+}

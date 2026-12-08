@@ -16,6 +16,7 @@ ComfyUI を使う人向けに、ノードの組み合わせを**図・データ�
 | `/engine` | ComfyUI の仕組み（グラフ・キュー・キャッシュ・ファイル）の図と記事 10 本 |
 | `/sampling` | KSampler の中身の図と記事 7 本 |
 | `/recipes` | 応用の地図（LoRA・ControlNet・img2img・インペイントなど）の図と記事 8 本 |
+| `/recipes/{model,conditioning,latent,families}` | 応用の地図の 4 つの枠ごとのワークフロー図（テクニック 7 つ。基本ワークフローのどこにノードを挟むか） |
 | `/external` | 外部サイトの使い方（図なし）。既存のワークフローを使う手順と、Civitai・Hugging Face からモデルを入れる手順の記事 3 本 |
 | `/types` | データ型（ソケットの色）の一覧と、各型を作る記事・使う記事 |
 | `/practice` | 接続練習。キャンバスでノードを自由に並べて線をつなぎ、型の判定・実行順・API 形式の JSON を確かめる |

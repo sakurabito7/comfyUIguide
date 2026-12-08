@@ -44,6 +44,20 @@ function LocatorMap({
           rx="24"
           fill="var(--c-surface-2)"
         />
+        {diagram.backdrop.map((box) => (
+          <rect
+            key={`${box.x}-${box.y}`}
+            x={box.x}
+            y={box.y}
+            width={box.width}
+            height={box.height}
+            rx={box.rx}
+            fill="none"
+            stroke="var(--c-border-strong)"
+            strokeWidth="6"
+            opacity={0.6}
+          />
+        ))}
         {diagram.nodes.map((node) => {
           const isActive = node.slug === slug;
           return (

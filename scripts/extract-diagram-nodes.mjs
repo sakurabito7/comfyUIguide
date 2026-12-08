@@ -180,11 +180,25 @@ export function parseDiagram(svg, diagramId = 'basics') {
 
   nodes.sort((a, b) => a.flowOrder - b.flowOrder);
 
+  // リンクではない背景の箱（応用の図で灰色に描く、基本ワークフローのままのノード）。
+  // 小さな地図（MiniLocator）で、リンクの箱がワークフローのどこにあるかを見せるのに使う
+  const backdrop = [...svg.matchAll(/<rect\s[^>]*class="node node-base"[^>]*>/g)].map((m) => {
+    const r = attrs(m[0]);
+    return {
+      x: Number(r.x),
+      y: Number(r.y),
+      width: Number(r.width),
+      height: Number(r.height),
+      rx: Number(r.rx ?? 0),
+    };
+  });
+
   return {
     id: diagramId,
     source: `public/assets/${diagramId}-flow-ja.svg`,
     viewBox: { minX, minY, width, height },
     nodes,
+    backdrop,
   };
 }
 

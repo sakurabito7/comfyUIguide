@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="recipes-flow"
-     width="1840" height="1040" viewBox="0 0 1840 1040"
+     width="1840" height="1096" viewBox="0 0 1840 1096"
      aria-labelledby="recipes-flow-title recipes-flow-desc">
   <title id="recipes-flow-title">応用の地図</title>
-  <desc id="recipes-flow-desc">応用のテクニックを、KSampler へのどの入力を作り替えるかで4つの枠に分けた図。MODEL を変える LoRA、CONDITIONING を変える ControlNet と Conditioning の結合・領域指定、LATENT を変える img2img・インペイント・Hires fix、すべてが変わるモデル系統。どの枠も同じ KSampler に入り、VAE Decode で画像になったあとにアップスケールモデルで拡大できます。上から下へ読みます。各ブロックは解説ページへ移動できます。</desc>
+  <desc id="recipes-flow-desc">応用のテクニックを、KSampler へのどの入力を作り替えるかで4つの枠に分けた図。MODEL を変える LoRA、CONDITIONING を変える ControlNet と Conditioning の結合・領域指定、LATENT を変える img2img・インペイント・Hires fix、すべてが変わるモデル系統。どの枠も同じ KSampler に入り、VAE Decode で画像になったあとにアップスケールモデルで拡大できます。上から下へ読みます。各ブロックは解説ページへ、各枠の下のボタンはその枠のワークフロー図のページへ移動できます。</desc>
 
   <defs>
     <linearGradient id="recipes-bg" x1="0" y1="0" x2="1" y2="1">
@@ -32,6 +32,7 @@
       #recipes-flow .t-all{stroke:#a15c16;marker-end:url(#recipes-arrow-all)}
       #recipes-flow .t-image{stroke:#1665a8;marker-end:url(#recipes-arrow-image)}
       #recipes-flow .node{filter:url(#recipes-shadow);stroke-width:2;transition:stroke .15s,stroke-width .15s}
+      #recipes-flow .group-link{font:700 15px system-ui,sans-serif;fill:#ffffff;text-anchor:middle}
       #recipes-flow .node-link{cursor:pointer}
       #recipes-flow .node-link:hover .node,
       #recipes-flow .node-link:focus .node,
@@ -42,24 +43,24 @@
     </style>
   </defs>
 
-  <rect width="1840" height="1040" fill="url(#recipes-bg)"/>
+  <rect width="1840" height="1096" fill="url(#recipes-bg)"/>
   <text class="title" x="80" y="62">応用の地図</text>
   <text class="subtitle" x="80" y="94">上から下へ読みます。どのテクニックも、KSampler へのどれか 1 つの入力を作り替えるだけです。KSampler そのものは変わりません。</text>
 
   <!-- 枠（装飾。箱ではない）: KSampler へのどの入力を変えるか -->
-  <rect x="80" y="130" width="360" height="490" rx="22" fill="#f6f2fe" stroke="#c9b8f0" stroke-width="2"/>
+  <rect x="80" y="130" width="360" height="546" rx="22" fill="#f6f2fe" stroke="#c9b8f0" stroke-width="2"/>
   <text class="panel-title" x="260" y="166" fill="#6941c6">MODEL を変える</text>
   <text class="panel-sub" x="260" y="188">描き手そのものを書き換える</text>
 
-  <rect x="520" y="130" width="360" height="490" rx="22" fill="#fff7ea" stroke="#efcf9f" stroke-width="2"/>
+  <rect x="520" y="130" width="360" height="546" rx="22" fill="#fff7ea" stroke="#efcf9f" stroke-width="2"/>
   <text class="panel-title" x="700" y="166" fill="#b45309">CONDITIONING を変える</text>
   <text class="panel-sub" x="700" y="188">描く指示（条件）を足す・絞る</text>
 
-  <rect x="960" y="130" width="360" height="490" rx="22" fill="#fdf0fb" stroke="#e7b6dd" stroke-width="2"/>
+  <rect x="960" y="130" width="360" height="546" rx="22" fill="#fdf0fb" stroke="#e7b6dd" stroke-width="2"/>
   <text class="panel-title" x="1140" y="166" fill="#a3238e">LATENT を変える</text>
   <text class="panel-sub" x="1140" y="188">白紙ではない所から描き始める</text>
 
-  <rect x="1400" y="130" width="360" height="490" rx="22" fill="#fbf4ea" stroke="#e5cba6" stroke-width="2"/>
+  <rect x="1400" y="130" width="360" height="546" rx="22" fill="#fbf4ea" stroke="#e5cba6" stroke-width="2"/>
   <text class="panel-title" x="1580" y="166" fill="#a15c16">3 つとも変わる</text>
   <text class="panel-sub" x="1580" y="188">モデルの系統を替える</text>
 
@@ -117,49 +118,75 @@
   <text class="small" x="1430" y="360">ローダー・潜在画像の形・</text>
   <text class="small" x="1430" y="380">cfg の使い方がまとめて変わる</text>
 
+  <!-- 各枠のワークフロー図のページへ -->
+  <a class="node-link" href="/recipes/model" aria-label="ワークフロー図で見る →（MODEL を変える：LoRA をどこに挟むか）" tabindex="0"
+     data-node-id="recipes-group-model" data-diagram="recipe-lora" data-section="change-model" data-flow-order="11"
+     data-node-title="MODEL を変える：ワークフロー図" data-node-sub="LoRA をどこに挟むか">
+    <rect class="node" x="110" y="604" width="300" height="48" rx="24" fill="#6941c6" stroke="#6941c6"/>
+    <text class="group-link" x="260" y="634">ワークフロー図で見る →</text>
+  </a>
+  <a class="node-link" href="/recipes/conditioning" aria-label="ワークフロー図で見る →（CONDITIONING を変える：ControlNet・領域指定の組み方）" tabindex="0"
+     data-node-id="recipes-group-conditioning" data-diagram="recipe-controlnet" data-section="change-conditioning" data-flow-order="12"
+     data-node-title="CONDITIONING を変える：ワークフロー図" data-node-sub="ControlNet・領域指定の組み方">
+    <rect class="node" x="550" y="604" width="300" height="48" rx="24" fill="#b45309" stroke="#b45309"/>
+    <text class="group-link" x="700" y="634">ワークフロー図で見る →</text>
+  </a>
+  <a class="node-link" href="/recipes/latent" aria-label="ワークフロー図で見る →（LATENT を変える：img2img・インペイント・Hires fix の組み方）" tabindex="0"
+     data-node-id="recipes-group-latent" data-diagram="recipe-img2img" data-section="change-latent" data-flow-order="13"
+     data-node-title="LATENT を変える：ワークフロー図" data-node-sub="img2img・インペイント・Hires fix の組み方">
+    <rect class="node" x="990" y="604" width="300" height="48" rx="24" fill="#a3238e" stroke="#a3238e"/>
+    <text class="group-link" x="1140" y="634">ワークフロー図で見る →</text>
+  </a>
+  <a class="node-link" href="/recipes/families" aria-label="ワークフロー図で見る →（3 つとも変わる：Flux などの組み方）" tabindex="0"
+     data-node-id="recipes-group-families" data-diagram="recipe-model-families" data-section="model-family" data-flow-order="14"
+     data-node-title="3 つとも変わる：ワークフロー図" data-node-sub="Flux などの組み方">
+    <rect class="node" x="1430" y="604" width="300" height="48" rx="24" fill="#a15c16" stroke="#a15c16"/>
+    <text class="group-link" x="1580" y="634">ワークフロー図で見る →</text>
+  </a>
+
   <!-- KSampler（すべての枠が集まる） -->
   <a class="node-link" href="/topics/ksampler" aria-label="KSampler（どのテクニックでも同じ） model・positive / negative・latent_image を受け取り、ノイズを取り除いて潜在画像を描く（解説を開く）" tabindex="0"
      data-node-id="recipes-ksampler" data-slug="ksampler" data-section="sampler" data-flow-order="8">
-    <rect class="node" x="80" y="700" width="1680" height="84" rx="18" fill="#dceefb" stroke="#1665a8"/>
-    <text class="node-title" x="920" y="735">KSampler（どのテクニックでも同じ）</text>
-    <text class="node-sub" x="920" y="758">model・positive / negative・latent_image を受け取り、ノイズを取り除いて潜在画像を描く</text>
+    <rect class="node" x="80" y="756" width="1680" height="84" rx="18" fill="#dceefb" stroke="#1665a8"/>
+    <text class="node-title" x="920" y="791">KSampler（どのテクニックでも同じ）</text>
+    <text class="node-sub" x="920" y="814">model・positive / negative・latent_image を受け取り、ノイズを取り除いて潜在画像を描く</text>
   </a>
 
   <!-- 枠から KSampler へ（終点は箱の辺の 5px 手前） -->
-  <path class="arrow t-model" d="M260 620 V695"/>
-  <text class="type" x="272" y="664" fill="#6941c6">MODEL</text>
-  <path class="arrow t-cond" d="M700 620 V695"/>
-  <text class="type" x="712" y="664" fill="#b45309">CONDITIONING</text>
-  <path class="arrow t-latent" d="M1140 620 V695"/>
-  <text class="type" x="1152" y="664" fill="#a3238e">LATENT</text>
-  <path class="arrow t-all" d="M1580 620 V695"/>
-  <text class="type" x="1592" y="664" fill="#a15c16">ALL</text>
+  <path class="arrow t-model" d="M260 676 V751"/>
+  <text class="type" x="272" y="720" fill="#6941c6">MODEL</text>
+  <path class="arrow t-cond" d="M700 676 V751"/>
+  <text class="type" x="712" y="720" fill="#b45309">CONDITIONING</text>
+  <path class="arrow t-latent" d="M1140 676 V751"/>
+  <text class="type" x="1152" y="720" fill="#a3238e">LATENT</text>
+  <path class="arrow t-all" d="M1580 676 V751"/>
+  <text class="type" x="1592" y="720" fill="#a15c16">ALL</text>
 
   <!-- 画像になってから -->
   <a class="node-link" href="/topics/vae-decode" aria-label="VAE Decode 潜在画像を画像に戻す（解説を開く）" tabindex="0"
      data-node-id="recipes-vae-decode" data-slug="vae-decode" data-section="output" data-flow-order="9">
-    <rect class="node" x="990" y="860" width="300" height="84" rx="16" fill="#eef1f5" stroke="#52647c"/>
-    <text class="node-title" x="1140" y="895">VAE Decode</text>
-    <text class="node-sub" x="1140" y="918">潜在画像を画像に戻す</text>
+    <rect class="node" x="990" y="916" width="300" height="84" rx="16" fill="#eef1f5" stroke="#52647c"/>
+    <text class="node-title" x="1140" y="951">VAE Decode</text>
+    <text class="node-sub" x="1140" y="974">潜在画像を画像に戻す</text>
   </a>
-  <path class="arrow t-latent" d="M1140 784 V855"/>
+  <path class="arrow t-latent" d="M1140 840 V911"/>
 
   <a class="node-link" href="/topics/upscale-model" aria-label="アップスケールモデル 画像になってから拡大する（解説を開く）" tabindex="0"
      data-node-id="recipes-upscale-model" data-slug="upscale-model" data-section="post-process" data-flow-order="10">
-    <rect class="node" x="1430" y="860" width="300" height="84" rx="16" fill="#ffffff" stroke="#1665a8"/>
-    <text class="node-title" x="1580" y="895">アップスケールモデル</text>
-    <text class="node-sub" x="1580" y="918">画像になってから拡大する</text>
+    <rect class="node" x="1430" y="916" width="300" height="84" rx="16" fill="#ffffff" stroke="#1665a8"/>
+    <text class="node-title" x="1580" y="951">アップスケールモデル</text>
+    <text class="node-sub" x="1580" y="974">画像になってから拡大する</text>
   </a>
-  <path class="arrow t-image" d="M1290 902 H1425"/>
-  <text class="type" x="1310" y="890" fill="#1665a8">IMAGE</text>
+  <path class="arrow t-image" d="M1290 958 H1425"/>
+  <text class="type" x="1310" y="946" fill="#1665a8">IMAGE</text>
 
   <!-- 凡例 -->
-  <rect x="80" y="970" width="1680" height="50" rx="10" fill="#e6edf6"/>
-  <text class="small" x="100" y="991">線の色＝KSampler のどの入力を作り替えるか：</text>
-  <text class="type" x="400" y="991" fill="#6941c6">MODEL</text>
-  <text class="type" x="464" y="991" fill="#b45309">CONDITIONING</text>
-  <text class="type" x="580" y="991" fill="#a3238e">LATENT</text>
-  <text class="type" x="646" y="991" fill="#a15c16">ALL（3 つとも）</text>
-  <text class="type" x="776" y="991" fill="#1665a8">IMAGE（後処理）</text>
-  <text class="small" x="100" y="1011">矢じりの向きに上から下へ進みます。同じ枠のテクニックは組み合わせて使えます。ブロックをクリックすると解説ページへ移動します。</text>
+  <rect x="80" y="1026" width="1680" height="50" rx="10" fill="#e6edf6"/>
+  <text class="small" x="100" y="1047">線の色＝KSampler のどの入力を作り替えるか：</text>
+  <text class="type" x="400" y="1047" fill="#6941c6">MODEL</text>
+  <text class="type" x="464" y="1047" fill="#b45309">CONDITIONING</text>
+  <text class="type" x="580" y="1047" fill="#a3238e">LATENT</text>
+  <text class="type" x="646" y="1047" fill="#a15c16">ALL（3 つとも）</text>
+  <text class="type" x="776" y="1047" fill="#1665a8">IMAGE（後処理）</text>
+  <text class="small" x="100" y="1067">矢じりの向きに上から下へ進みます。同じ枠のテクニックは組み合わせて使えます。ブロックをクリックすると解説ページへ移動します。</text>
 </svg>

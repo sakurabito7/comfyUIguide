@@ -160,7 +160,7 @@ test.describe('接続練習', () => {
     await page.getByRole('button', { name: '自動で並べる' }).click();
 
     // 等倍では右側がはみ出すが、キャンバスは縮まずにスクロールできる
-    await page.getByRole('button', { name: /^等倍に戻す/ }).click();
+    await page.getByRole('button', { name: /押すと等倍に戻す/ }).click();
     await expect(canvas).toHaveAttribute('width', /\d+/);
     const size = await view.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
     expect(size.sw).toBeGreaterThan(size.cw);
@@ -180,7 +180,7 @@ test.describe('接続練習', () => {
 
     // 全体を表示すると縮小して、左上から表示し直す
     await page.getByRole('button', { name: '全体を表示' }).click();
-    await expect(page.getByRole('button', { name: /^等倍に戻す/ })).not.toHaveText('100%');
+    await expect(page.getByRole('button', { name: /押すと等倍に戻す/ })).not.toHaveText(/^100%/);
     expect(await view.evaluate((el) => el.scrollLeft)).toBe(0);
   });
 });
