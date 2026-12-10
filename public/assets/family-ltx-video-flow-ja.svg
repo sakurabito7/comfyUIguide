@@ -1,0 +1,353 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="family-ltx-video-flow"
+     width="1840" height="1810" viewBox="0 0 1840 1810"
+     aria-labelledby="family-ltx-video-flow-title family-ltx-video-flow-desc">
+  <title id="family-ltx-video-flow-title">LTX-Video のワークフロー（0.9 系）</title>
+  <desc id="family-ltx-video-flow-desc">LTX-Video 0.9 のテキストから動画を作る代表的なワークフロー（公式テンプレート LTX-Video Text to Video）。左から右へ読みます。Load Checkpoint で ltx-video-2b を読み、MODEL を SamplerCustom へ、VAE を VAE Decode へつなぎます。テキストエンコーダーは Load CLIP（type は ltxv）で t5xxl を読みます。ポジティブとネガティブの条件は LTXVConditioning（25 fps）を通して SamplerCustom へ入れます。白紙の潜在動画は EmptyLTXVLatentVideo（768 × 512・97 コマ）で作り、同じものを LTXVScheduler（30 歩）にも入れて予定表を作ります。SamplerCustom は KSamplerSelect（euler）のサンプラーと LTXVScheduler の予定表で cfg 3.0 で描き、VAE Decode・Create Video（24 fps）・Save Video で保存します。</desc>
+
+  <defs>
+    <linearGradient id="family-ltx-video-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#eff2f7"/>
+    </linearGradient>
+    <filter id="family-ltx-video-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#213555" flood-opacity=".13"/>
+    </filter>
+    <marker id="family-ltx-video-arrow-model" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6941c6"/></marker>
+    <marker id="family-ltx-video-arrow-clip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a6d00"/></marker>
+    <marker id="family-ltx-video-arrow-vae" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b42318"/></marker>
+    <marker id="family-ltx-video-arrow-cond" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/></marker>
+    <marker id="family-ltx-video-arrow-latent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a3238e"/></marker>
+    <marker id="family-ltx-video-arrow-image" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1665a8"/></marker>
+    <marker id="family-ltx-video-arrow-video" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1d4ed8"/></marker>
+    <marker id="family-ltx-video-arrow-sampler" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4d7c0f"/></marker>
+    <marker id="family-ltx-video-arrow-sigmas" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0369a1"/></marker>
+    <style>
+      #family-ltx-video-flow .title{font:700 38px system-ui,sans-serif;fill:#14243c}
+      #family-ltx-video-flow .subtitle{font:500 17px system-ui,sans-serif;fill:#52647c}
+      #family-ltx-video-flow .node-title{font:700 17px system-ui,sans-serif;fill:#172840}
+      #family-ltx-video-flow .base-title{font:700 17px system-ui,sans-serif;fill:#52647c}
+      #family-ltx-video-flow .node-sub{font:700 13px system-ui,sans-serif;fill:#0f766e}
+      #family-ltx-video-flow .caption{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #family-ltx-video-flow .badge{font:700 13px system-ui,sans-serif;fill:#ffffff;text-anchor:middle}
+      #family-ltx-video-flow .sock{font:600 13px ui-monospace,Menlo,Consolas,monospace;fill:#33465e}
+      #family-ltx-video-flow .sock-out{font:700 13px ui-monospace,Menlo,Consolas,monospace;text-anchor:end}
+      #family-ltx-video-flow .w-name{font:500 13px ui-monospace,Menlo,Consolas,monospace;fill:#52647c}
+      #family-ltx-video-flow .w-value{font:700 13px ui-monospace,Menlo,Consolas,monospace;fill:#172840;text-anchor:end}
+      #family-ltx-video-flow .w-changed{fill:#8a4b00}
+      #family-ltx-video-flow .small{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #family-ltx-video-flow .type{font:700 13px ui-monospace,Menlo,Consolas,monospace}
+      #family-ltx-video-flow .arrow{fill:none;stroke-width:2.5}
+      #family-ltx-video-flow .t-model{stroke:#6941c6;marker-end:url(#family-ltx-video-arrow-model)}
+      #family-ltx-video-flow .t-clip{stroke:#8a6d00;marker-end:url(#family-ltx-video-arrow-clip)}
+      #family-ltx-video-flow .t-vae{stroke:#b42318;marker-end:url(#family-ltx-video-arrow-vae)}
+      #family-ltx-video-flow .t-cond{stroke:#b45309;marker-end:url(#family-ltx-video-arrow-cond)}
+      #family-ltx-video-flow .t-latent{stroke:#a3238e;marker-end:url(#family-ltx-video-arrow-latent)}
+      #family-ltx-video-flow .t-image{stroke:#1665a8;marker-end:url(#family-ltx-video-arrow-image)}
+      #family-ltx-video-flow .t-video{stroke:#1d4ed8;marker-end:url(#family-ltx-video-arrow-video)}
+      #family-ltx-video-flow .t-sampler{stroke:#4d7c0f;marker-end:url(#family-ltx-video-arrow-sampler)}
+      #family-ltx-video-flow .t-sigmas{stroke:#0369a1;marker-end:url(#family-ltx-video-arrow-sigmas)}
+      #family-ltx-video-flow .node{filter:url(#family-ltx-video-shadow);stroke-width:2;transition:stroke .15s,stroke-width .15s}
+      #family-ltx-video-flow .node-new{stroke-width:3}
+      #family-ltx-video-flow .node-link{cursor:pointer}
+      #family-ltx-video-flow .node-link:hover .node,
+      #family-ltx-video-flow .node-link:focus .node,
+      #family-ltx-video-flow .node-link:focus-visible .node{stroke:#0f62fe;stroke-width:4}
+      #family-ltx-video-flow .node-link:focus{outline:none}
+      #family-ltx-video-flow .node-link.is-active .node{stroke:#0f62fe;stroke-width:5}
+      @media (prefers-reduced-motion: reduce){ #family-ltx-video-flow .node{transition:none} }
+    </style>
+  </defs>
+
+  <rect width="1840" height="1810" fill="url(#family-ltx-video-bg)"/>
+  <text class="title" x="60" y="62">LTX-Video のワークフロー（0.9 系）</text>
+  <text class="subtitle" x="60" y="94">条件に LTXVConditioning でフレームレートを足し、SamplerCustom に専用の予定表（LTXVScheduler）を入れます。</text>
+
+  <a class="node-link" href="/topics/load-checkpoint" aria-label="Load Checkpoint：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-ckpt" data-slug="load-checkpoint" data-section="loader" data-flow-order="1" data-node-title="Load Checkpoint" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="40" y="260" width="240" height="178" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M42 304 V274 Q42 262 54 262 H266 Q278 262 278 274 V304 Z" fill="#e9eef5"/>
+    <text class="base-title" x="58" y="288">Load Checkpoint</text>
+    <circle cx="280" cy="319" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="280" cy="349" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="280" cy="379" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <rect x="52" y="397" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="264" y="324" fill="#6941c6">MODEL</text>
+    <text class="sock-out" x="264" y="354" fill="#8a6d00">CLIP</text>
+    <text class="sock-out" x="264" y="384" fill="#b42318">VAE</text>
+    <text class="w-name" x="66" y="414">ckpt_name</text>
+    <text class="w-value w-changed" x="254" y="414">ltx-video-2b-v0…</text>
+    <text class="caption" x="40" y="458">CLIP は使わない（下の Load CLIP で読む）</text>
+  </g>
+  <a class="node-link" href="/topics/model-folders" aria-label="Load CLIP：テキストエンコーダーを読む（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-clip" data-slug="model-folders" data-section="loader" data-flow-order="2" data-node-title="Load CLIP" data-node-sub="テキストエンコーダーを読む">
+    <rect class="node node-new" x="40" y="500" width="240" height="148" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M42 544 V514 Q42 502 54 502 H266 Q278 502 278 514 V544 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="58" y="528">Load CLIP</text>
+    <circle cx="280" cy="559" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <rect x="52" y="577" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="52" y="607" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="40" y="670">テキストエンコーダーを読む</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="264" y="564" fill="#8a6d00">CLIP</text>
+    <text class="w-name" x="66" y="594">clip_name</text>
+    <text class="w-value w-changed" x="254" y="594">t5xxl_fp16</text>
+    <text class="w-name" x="66" y="624">type</text>
+    <text class="w-value w-changed" x="254" y="624">ltxv</text>
+    <rect x="218" y="487" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="245" y="504">専用</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-pos" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="3" data-node-title="CLIP Text Encode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="370" y="500" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M372 544 V514 Q372 502 384 502 H596 Q608 502 608 514 V544 Z" fill="#e9eef5"/>
+    <text class="base-title" x="388" y="528">CLIP Text Encode</text>
+    <circle cx="370" cy="559" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="610" cy="559" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="382" y="577" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="386" y="564">clip</text>
+    <text class="sock-out" x="594" y="564" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="396" y="594">text</text>
+    <text class="w-value" x="584" y="594">a red fox sitting…</text>
+    <text class="caption" x="370" y="638">ポジティブ</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-neg" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="4" data-node-title="CLIP Text Encode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="370" y="680" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M372 724 V694 Q372 682 384 682 H596 Q608 682 608 694 V724 Z" fill="#e9eef5"/>
+    <text class="base-title" x="388" y="708">CLIP Text Encode</text>
+    <circle cx="370" cy="739" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="610" cy="739" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="382" y="757" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="386" y="744">clip</text>
+    <text class="sock-out" x="594" y="744" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="396" y="774">text</text>
+    <text class="w-value w-changed" x="584" y="774">low quality, worst…</text>
+    <text class="caption" x="370" y="818">ネガティブ</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="LTXVConditioning：条件にフレームレートを書き込む（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-cond" data-slug="model-families" data-section="model-family" data-flow-order="5" data-node-title="LTXVConditioning" data-node-sub="条件にフレームレートを書き込む">
+    <rect class="node node-new" x="740" y="500" width="240" height="148" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M742 544 V514 Q742 502 754 502 H966 Q978 502 978 514 V544 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="758" y="528">LTXVConditioning</text>
+    <circle cx="740" cy="559" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="740" cy="589" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="980" cy="559" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="980" cy="589" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="752" y="607" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="740" y="670">条件にフレームレートを書き込む</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="756" y="564">positive</text>
+    <text class="sock" x="756" y="594">negative</text>
+    <text class="sock-out" x="964" y="564" fill="#b45309">positive</text>
+    <text class="sock-out" x="964" y="594" fill="#b45309">negative</text>
+    <text class="w-name" x="766" y="624">frame_rate</text>
+    <text class="w-value w-changed" x="954" y="624">25</text>
+    <rect x="918" y="487" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="945" y="504">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="EmptyLTXVLatentVideo：97 コマぶんの白紙の潜在動画（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-empty" data-slug="model-families" data-section="model-family" data-flow-order="6" data-node-title="EmptyLTXVLatentVideo" data-node-sub="97 コマぶんの白紙の潜在動画">
+    <rect class="node node-new" x="740" y="720" width="240" height="208" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M742 764 V734 Q742 722 754 722 H966 Q978 722 978 734 V764 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="758" y="748">EmptyLTXVLatentVideo</text>
+    <circle cx="980" cy="779" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="752" y="797" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="827" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="857" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="887" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="740" y="950">97 コマぶんの白紙の潜在動画</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="964" y="784" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="766" y="814">width</text>
+    <text class="w-value w-changed" x="954" y="814">768</text>
+    <text class="w-name" x="766" y="844">height</text>
+    <text class="w-value w-changed" x="954" y="844">512</text>
+    <text class="w-name" x="766" y="874">length</text>
+    <text class="w-value w-changed" x="954" y="874">97</text>
+    <text class="w-name" x="766" y="904">batch_size</text>
+    <text class="w-value" x="954" y="904">1</text>
+    <rect x="918" y="707" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="945" y="724">専用</text>
+  </g>
+  <a class="node-link" href="/topics/custom-sampling" aria-label="KSamplerSelect：サンプラーの種類（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-select" data-slug="custom-sampling" data-section="sampler" data-flow-order="7" data-node-title="KSamplerSelect" data-node-sub="サンプラーの種類">
+    <rect class="node node-new" x="1110" y="610" width="240" height="118" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M1112 654 V624 Q1112 612 1124 612 H1336 Q1348 612 1348 624 V654 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="1128" y="638">KSamplerSelect</text>
+    <circle cx="1350" cy="669" r="6" fill="#4d7c0f" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1122" y="687" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="1110" y="750">サンプラーの種類</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="1334" y="674" fill="#4d7c0f">SAMPLER</text>
+    <text class="w-name" x="1136" y="704">sampler_name</text>
+    <text class="w-value" x="1324" y="704">euler</text>
+    <rect x="1288" y="597" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1315" y="614">専用</text>
+  </g>
+  <a class="node-link" href="/topics/custom-sampling" aria-label="LTXVScheduler：コマ数に合わせた予定表（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-sched" data-slug="custom-sampling" data-section="sampler" data-flow-order="8" data-node-title="LTXVScheduler" data-node-sub="コマ数に合わせた予定表">
+    <rect class="node node-new" x="1110" y="760" width="240" height="238" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M1112 804 V774 Q1112 762 1124 762 H1336 Q1348 762 1348 774 V804 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="1128" y="788">LTXVScheduler</text>
+    <circle cx="1110" cy="819" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1350" cy="819" r="6" fill="#0369a1" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1122" y="837" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1122" y="867" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1122" y="897" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1122" y="927" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1122" y="957" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="1110" y="1020">コマ数に合わせた予定表</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1126" y="824">latent</text>
+    <text class="sock-out" x="1334" y="824" fill="#0369a1">SIGMAS</text>
+    <text class="w-name" x="1136" y="854">steps</text>
+    <text class="w-value w-changed" x="1324" y="854">30</text>
+    <text class="w-name" x="1136" y="884">max_shift</text>
+    <text class="w-value w-changed" x="1324" y="884">2.05</text>
+    <text class="w-name" x="1136" y="914">base_shift</text>
+    <text class="w-value w-changed" x="1324" y="914">0.95</text>
+    <text class="w-name" x="1136" y="944">stretch</text>
+    <text class="w-value w-changed" x="1324" y="944">true</text>
+    <text class="w-name" x="1136" y="974">terminal</text>
+    <text class="w-value w-changed" x="1324" y="974">0.1</text>
+    <rect x="1288" y="747" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1315" y="764">専用</text>
+  </g>
+  <a class="node-link" href="/topics/custom-sampling" aria-label="SamplerCustom：サンプラーと予定表を外から受け取る KSampler（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-sc" data-slug="custom-sampling" data-section="sampler" data-flow-order="9" data-node-title="SamplerCustom" data-node-sub="サンプラーと予定表を外から受け取る KSampler">
+    <rect class="node node-new" x="1480" y="470" width="260" height="328" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M1482 514 V484 Q1482 472 1494 472 H1726 Q1738 472 1738 484 V514 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="1498" y="498">SamplerCustom</text>
+    <circle cx="1480" cy="529" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="559" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="589" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="619" r="6" fill="#4d7c0f" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="649" r="6" fill="#0369a1" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="679" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1740" cy="529" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1740" cy="559" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1492" y="697" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1492" y="727" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1492" y="757" width="236" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="1480" y="820">サンプラーと予定表を外から受け取る KSampler</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1496" y="534">model</text>
+    <text class="sock" x="1496" y="564">positive</text>
+    <text class="sock" x="1496" y="594">negative</text>
+    <text class="sock" x="1496" y="624">sampler</text>
+    <text class="sock" x="1496" y="654">sigmas</text>
+    <text class="sock" x="1496" y="684">latent_image</text>
+    <text class="sock-out" x="1724" y="534" fill="#a3238e">output</text>
+    <text class="sock-out" x="1724" y="564" fill="#a3238e">denoised_output</text>
+    <text class="w-name" x="1506" y="714">add_noise</text>
+    <text class="w-value" x="1714" y="714">true</text>
+    <text class="w-name" x="1506" y="744">noise_seed</text>
+    <text class="w-value" x="1714" y="744">42</text>
+    <text class="w-name" x="1506" y="774">cfg</text>
+    <text class="w-value w-changed" x="1714" y="774">3.0</text>
+    <rect x="1678" y="457" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1705" y="474">専用</text>
+  </g>
+  <a class="node-link" href="/topics/vae-decode" aria-label="VAE Decode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-decode" data-slug="vae-decode" data-section="output" data-flow-order="10" data-node-title="VAE Decode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="1480" y="1100" width="260" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M1482 1144 V1114 Q1482 1102 1494 1102 H1726 Q1738 1102 1738 1114 V1144 Z" fill="#e9eef5"/>
+    <text class="base-title" x="1498" y="1128">VAE Decode</text>
+    <circle cx="1480" cy="1159" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="1189" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1740" cy="1159" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1496" y="1164">samples</text>
+    <text class="sock" x="1496" y="1194">vae</text>
+    <text class="sock-out" x="1724" y="1164" fill="#1665a8">IMAGE</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="Create Video：コマの並びを動画にまとめる（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-create" data-slug="model-families" data-section="model-family" data-flow-order="11" data-node-title="Create Video" data-node-sub="コマの並びを動画にまとめる">
+    <rect class="node node-new" x="1480" y="1280" width="260" height="118" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M1482 1324 V1294 Q1482 1282 1494 1282 H1726 Q1738 1282 1738 1294 V1324 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="1498" y="1308">Create Video</text>
+    <circle cx="1480" cy="1339" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1740" cy="1339" r="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1492" y="1357" width="236" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="1480" y="1420">コマの並びを動画にまとめる</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1496" y="1344">images</text>
+    <text class="sock-out" x="1724" y="1344" fill="#1d4ed8">VIDEO</text>
+    <text class="w-name" x="1506" y="1374">fps</text>
+    <text class="w-value w-changed" x="1714" y="1374">24</text>
+    <rect x="1678" y="1267" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1705" y="1284">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="Save Video：mp4 などで保存する（解説を開く）" tabindex="0"
+     data-node-id="family-ltx-video-savevideo" data-slug="model-families" data-section="model-family" data-flow-order="12" data-node-title="Save Video" data-node-sub="mp4 などで保存する">
+    <rect class="node node-new" x="1480" y="1480" width="270" height="178" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M1482 1524 V1494 Q1482 1482 1494 1482 H1736 Q1748 1482 1748 1494 V1524 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="1498" y="1508">Save Video</text>
+    <circle cx="1480" cy="1539" r="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1492" y="1557" width="246" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1492" y="1587" width="246" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1492" y="1617" width="246" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="1480" y="1680">mp4 などで保存する</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1496" y="1544">video</text>
+    <text class="w-name" x="1506" y="1574">filename_prefix</text>
+    <text class="w-value w-changed" x="1724" y="1574">video/ComfyUI</text>
+    <text class="w-name" x="1506" y="1604">format</text>
+    <text class="w-value w-changed" x="1724" y="1604">auto</text>
+    <text class="w-name" x="1506" y="1634">codec</text>
+    <text class="w-value w-changed" x="1724" y="1634">auto</text>
+    <rect x="1688" y="1467" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1715" y="1484">専用</text>
+  </g>
+
+  <!-- 線。色はデータ型。終点は箱の辺の 5px 手前 -->
+  <path class="arrow t-model" d="M280 319 H1366 V529 H1475"/>
+  <path class="arrow t-vae" d="M280 379 H330 V1720 H1376 V1189 H1475"/>
+  <path class="arrow t-clip" d="M280 559 H365"/>
+  <path class="arrow t-clip" d="M280 559 H300 V739 H365"/>
+  <path class="arrow t-cond" d="M610 559 H735"/>
+  <path class="arrow t-cond" d="M610 739 H670 V589 H735"/>
+  <path class="arrow t-cond" d="M980 559 H1475"/>
+  <path class="arrow t-cond" d="M980 589 H1475"/>
+  <path class="arrow t-sampler" d="M1350 669 H1380 V619 H1475"/>
+  <path class="arrow t-sigmas" d="M1350 819 H1400 V649 H1475"/>
+  <path class="arrow t-latent" d="M980 779 H1050 V819 H1105"/>
+  <path class="arrow t-latent" d="M980 779 H1000 V1040 H1420 V679 H1475"/>
+  <path class="arrow t-latent" d="M1740 529 H1775 V1070 H1390 V1159 H1475"/>
+  <path class="arrow t-image" d="M1740 1159 H1760 V1240 H1390 V1339 H1475"/>
+  <path class="arrow t-video" d="M1740 1339 H1790 V1444 H1390 V1539 H1475"/>
+
+  <!-- 凡例 -->
+  <rect x="60" y="1754" width="1720" height="44" rx="10" fill="#e6edf6"/>
+  <text class="small" x="80" y="1772">線の色＝データ型：</text>
+  <text class="type" x="216" y="1772" fill="#6941c6">MODEL</text>
+  <text class="type" x="274" y="1772" fill="#8a6d00">CLIP</text>
+  <text class="type" x="324" y="1772" fill="#b42318">VAE</text>
+  <text class="type" x="366" y="1772" fill="#b45309">CONDITIONING</text>
+  <text class="type" x="480" y="1772" fill="#a3238e">LATENT</text>
+  <text class="type" x="546" y="1772" fill="#1665a8">IMAGE</text>
+  <text class="type" x="604" y="1772" fill="#1d4ed8">VIDEO</text>
+  <text class="type" x="662" y="1772" fill="#4d7c0f">SAMPLER</text>
+  <text class="type" x="736" y="1772" fill="#0369a1">SIGMAS</text>
+  <text class="small" x="812" y="1772">／ 左から右へ読みます</text>
+  <rect x="80" y="1780" width="34" height="12" rx="4" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text class="small" x="122" y="1791">色の枠と「専用」＝この系統で使うノード</text>
+  <rect x="440" y="1780" width="34" height="12" rx="4" fill="#f7f9fc" stroke="#a9b7c8" stroke-width="2"/>
+  <text class="small" x="482" y="1791">灰色＝基本ワークフローと同じノード</text>
+  <rect x="760" y="1780" width="34" height="12" rx="4" fill="#fff1c9" stroke="#e0a83a"/>
+  <text class="small" x="802" y="1791">黄色の欄＝基本ワークフローから値を変えるウィジェット</text>
+</svg>

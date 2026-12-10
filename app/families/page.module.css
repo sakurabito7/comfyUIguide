@@ -1,0 +1,161 @@
+.lead {
+  max-width: 78ch;
+  line-height: 1.95;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kind,
+.block {
+  margin-top: var(--space-7);
+}
+
+.kindLead {
+  max-width: 78ch;
+  line-height: 1.85;
+}
+
+/* 系統の木。子（派生モデル）は左の線で親にぶら下げる */
+.tree,
+.children {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.children {
+  margin: var(--space-2) 0 0 var(--space-5);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--c-border-strong);
+}
+
+.groupName {
+  display: inline-block;
+  padding: var(--space-2) 0 0;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.itemLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-border);
+  border-left: 6px solid var(--c-recipes);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.itemLink:hover {
+  border-color: var(--c-recipes-border);
+  background: var(--c-recipes-weak);
+}
+
+.itemName {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.itemSummary {
+  color: var(--c-text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+
+.facts div {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+}
+
+.facts dt {
+  color: var(--c-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.subTitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 16px;
+}
+
+.points {
+  max-width: 82ch;
+  line-height: 1.9;
+}
+
+.note {
+  margin-top: var(--space-7);
+  max-width: 82ch;
+  color: var(--c-text-muted);
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-7);
+}
+
+.pager a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  text-decoration: none;
+}
+
+.pager a[data-dir="next"] {
+  text-align: right;
+}
+
+.pager a.pagerIndex {
+  align-self: center;
+  font-weight: 600;
+}
+
+.pagerLabel {
+  color: var(--c-text-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .pager {
+    grid-template-columns: 1fr;
+  }
+
+  .pager a[data-dir="next"] {
+    text-align: left;
+  }
+}

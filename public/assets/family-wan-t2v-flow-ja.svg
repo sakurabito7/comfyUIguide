@@ -1,0 +1,400 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="family-wan-t2v-flow"
+     width="1620" height="1400" viewBox="0 0 1620 1400"
+     aria-labelledby="family-wan-t2v-flow-title family-wan-t2v-flow-desc">
+  <title id="family-wan-t2v-flow-title">Wan 2.2（14B）テキストから動画のワークフロー</title>
+  <desc id="family-wan-t2v-flow-desc">Wan 2.2 14B のテキストから動画を作る代表的なワークフロー（公式テンプレート Wan2.2 14B Text to Video）。左から右へ、1 段目から 2 段目へ読みます。高ノイズ用と低ノイズ用の 2 つの Load Diffusion Model を、それぞれ ModelSamplingSD3（shift 5.0）に通します。Load CLIP（type は wan）の CLIP を 2 つの CLIP Text Encode へ、白紙の潜在動画は EmptyHunyuanLatentVideo（640 × 640・81 コマ）で作ります。1 段目の KSampler (Advanced) は高ノイズ用のモデルで 20 歩のうち 0〜10 歩を描き、ノイズを残したまま 2 段目へ渡します。2 段目は低ノイズ用のモデルで 10 歩から最後までを仕上げます。ポジティブとネガティブは両方の段に入れます。VAE Decode でコマの並びにし、Create Video（16 fps）で動画にまとめて Save Video で保存します。</desc>
+
+  <defs>
+    <linearGradient id="family-wan-t2v-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#eff2f7"/>
+    </linearGradient>
+    <filter id="family-wan-t2v-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#213555" flood-opacity=".13"/>
+    </filter>
+    <marker id="family-wan-t2v-arrow-model" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6941c6"/></marker>
+    <marker id="family-wan-t2v-arrow-clip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a6d00"/></marker>
+    <marker id="family-wan-t2v-arrow-vae" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b42318"/></marker>
+    <marker id="family-wan-t2v-arrow-cond" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/></marker>
+    <marker id="family-wan-t2v-arrow-latent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a3238e"/></marker>
+    <marker id="family-wan-t2v-arrow-image" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1665a8"/></marker>
+    <marker id="family-wan-t2v-arrow-video" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1d4ed8"/></marker>
+    <style>
+      #family-wan-t2v-flow .title{font:700 38px system-ui,sans-serif;fill:#14243c}
+      #family-wan-t2v-flow .subtitle{font:500 17px system-ui,sans-serif;fill:#52647c}
+      #family-wan-t2v-flow .node-title{font:700 17px system-ui,sans-serif;fill:#172840}
+      #family-wan-t2v-flow .base-title{font:700 17px system-ui,sans-serif;fill:#52647c}
+      #family-wan-t2v-flow .node-sub{font:700 13px system-ui,sans-serif;fill:#0f766e}
+      #family-wan-t2v-flow .caption{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #family-wan-t2v-flow .badge{font:700 13px system-ui,sans-serif;fill:#ffffff;text-anchor:middle}
+      #family-wan-t2v-flow .sock{font:600 13px ui-monospace,Menlo,Consolas,monospace;fill:#33465e}
+      #family-wan-t2v-flow .sock-out{font:700 13px ui-monospace,Menlo,Consolas,monospace;text-anchor:end}
+      #family-wan-t2v-flow .w-name{font:500 13px ui-monospace,Menlo,Consolas,monospace;fill:#52647c}
+      #family-wan-t2v-flow .w-value{font:700 13px ui-monospace,Menlo,Consolas,monospace;fill:#172840;text-anchor:end}
+      #family-wan-t2v-flow .w-changed{fill:#8a4b00}
+      #family-wan-t2v-flow .small{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #family-wan-t2v-flow .type{font:700 13px ui-monospace,Menlo,Consolas,monospace}
+      #family-wan-t2v-flow .arrow{fill:none;stroke-width:2.5}
+      #family-wan-t2v-flow .t-model{stroke:#6941c6;marker-end:url(#family-wan-t2v-arrow-model)}
+      #family-wan-t2v-flow .t-clip{stroke:#8a6d00;marker-end:url(#family-wan-t2v-arrow-clip)}
+      #family-wan-t2v-flow .t-vae{stroke:#b42318;marker-end:url(#family-wan-t2v-arrow-vae)}
+      #family-wan-t2v-flow .t-cond{stroke:#b45309;marker-end:url(#family-wan-t2v-arrow-cond)}
+      #family-wan-t2v-flow .t-latent{stroke:#a3238e;marker-end:url(#family-wan-t2v-arrow-latent)}
+      #family-wan-t2v-flow .t-image{stroke:#1665a8;marker-end:url(#family-wan-t2v-arrow-image)}
+      #family-wan-t2v-flow .t-video{stroke:#1d4ed8;marker-end:url(#family-wan-t2v-arrow-video)}
+      #family-wan-t2v-flow .node{filter:url(#family-wan-t2v-shadow);stroke-width:2;transition:stroke .15s,stroke-width .15s}
+      #family-wan-t2v-flow .node-new{stroke-width:3}
+      #family-wan-t2v-flow .node-link{cursor:pointer}
+      #family-wan-t2v-flow .node-link:hover .node,
+      #family-wan-t2v-flow .node-link:focus .node,
+      #family-wan-t2v-flow .node-link:focus-visible .node{stroke:#0f62fe;stroke-width:4}
+      #family-wan-t2v-flow .node-link:focus{outline:none}
+      #family-wan-t2v-flow .node-link.is-active .node{stroke:#0f62fe;stroke-width:5}
+      @media (prefers-reduced-motion: reduce){ #family-wan-t2v-flow .node{transition:none} }
+    </style>
+  </defs>
+
+  <rect width="1620" height="1400" fill="url(#family-wan-t2v-bg)"/>
+  <text class="title" x="60" y="62">Wan 2.2（14B）テキストから動画のワークフロー</text>
+  <text class="subtitle" x="60" y="94">高ノイズ用と低ノイズ用の 2 つのモデルを、KSampler (Advanced) 2 台で前半・後半に分けて使います。</text>
+
+  <a class="node-link" href="/topics/model-folders" aria-label="Load Diffusion Model：高ノイズ用（前半を描く）（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-uh" data-slug="model-folders" data-section="loader" data-flow-order="1" data-node-title="Load Diffusion Model" data-node-sub="高ノイズ用（前半を描く）">
+    <rect class="node node-new" x="40" y="260" width="240" height="118" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M42 304 V274 Q42 262 54 262 H266 Q278 262 278 274 V304 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="58" y="288">Load Diffusion Model</text>
+    <circle cx="280" cy="319" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <rect x="52" y="337" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="40" y="400">高ノイズ用（前半を描く）</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="264" y="324" fill="#6941c6">MODEL</text>
+    <text class="w-name" x="66" y="354">unet_name</text>
+    <text class="w-value w-changed" x="254" y="354">wan2.2_t2v_high…</text>
+    <rect x="218" y="247" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="245" y="264">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-folders" aria-label="Load Diffusion Model：低ノイズ用（後半を仕上げる）（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-ul" data-slug="model-folders" data-section="loader" data-flow-order="2" data-node-title="Load Diffusion Model" data-node-sub="低ノイズ用（後半を仕上げる）">
+    <rect class="node node-new" x="40" y="440" width="240" height="118" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M42 484 V454 Q42 442 54 442 H266 Q278 442 278 454 V484 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="58" y="468">Load Diffusion Model</text>
+    <circle cx="280" cy="499" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <rect x="52" y="517" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="40" y="580">低ノイズ用（後半を仕上げる）</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="264" y="504" fill="#6941c6">MODEL</text>
+    <text class="w-name" x="66" y="534">unet_name</text>
+    <text class="w-value w-changed" x="254" y="534">wan2.2_t2v_low…</text>
+    <rect x="218" y="427" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="245" y="444">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-folders" aria-label="Load CLIP：テキストエンコーダーを読む（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-clip" data-slug="model-folders" data-section="loader" data-flow-order="3" data-node-title="Load CLIP" data-node-sub="テキストエンコーダーを読む">
+    <rect class="node node-new" x="40" y="620" width="240" height="148" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M42 664 V634 Q42 622 54 622 H266 Q278 622 278 634 V664 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="58" y="648">Load CLIP</text>
+    <circle cx="280" cy="679" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <rect x="52" y="697" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="52" y="727" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="40" y="790">テキストエンコーダーを読む</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="264" y="684" fill="#8a6d00">CLIP</text>
+    <text class="w-name" x="66" y="714">clip_name</text>
+    <text class="w-value w-changed" x="254" y="714">umt5_xxl_fp8…</text>
+    <text class="w-name" x="66" y="744">type</text>
+    <text class="w-value w-changed" x="254" y="744">wan</text>
+    <rect x="218" y="607" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="245" y="624">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-folders" aria-label="Load VAE：VAE だけを読む（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-vae" data-slug="model-folders" data-section="loader" data-flow-order="4" data-node-title="Load VAE" data-node-sub="VAE だけを読む">
+    <rect class="node node-new" x="40" y="830" width="240" height="118" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M42 874 V844 Q42 832 54 832 H266 Q278 832 278 844 V874 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="58" y="858">Load VAE</text>
+    <circle cx="280" cy="889" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <rect x="52" y="907" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="40" y="970">VAE だけを読む</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="264" y="894" fill="#b42318">VAE</text>
+    <text class="w-name" x="66" y="924">vae_name</text>
+    <text class="w-value w-changed" x="254" y="924">wan_2.1_vae</text>
+    <rect x="218" y="817" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="245" y="834">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="ModelSamplingSD3：予定をずらす（高ノイズ用）（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-msh" data-slug="model-families" data-section="model-family" data-flow-order="5" data-node-title="ModelSamplingSD3" data-node-sub="予定をずらす（高ノイズ用）">
+    <rect class="node node-new" x="370" y="260" width="240" height="118" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M372 304 V274 Q372 262 384 262 H596 Q608 262 608 274 V304 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="388" y="288">ModelSamplingSD3</text>
+    <circle cx="370" cy="319" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="610" cy="319" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <rect x="382" y="337" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="370" y="400">予定をずらす（高ノイズ用）</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="386" y="324">model</text>
+    <text class="sock-out" x="594" y="324" fill="#6941c6">MODEL</text>
+    <text class="w-name" x="396" y="354">shift</text>
+    <text class="w-value w-changed" x="584" y="354">5.0</text>
+    <rect x="548" y="247" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="575" y="264">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="ModelSamplingSD3：予定をずらす（低ノイズ用）（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-msl" data-slug="model-families" data-section="model-family" data-flow-order="6" data-node-title="ModelSamplingSD3" data-node-sub="予定をずらす（低ノイズ用）">
+    <rect class="node node-new" x="370" y="440" width="240" height="118" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M372 484 V454 Q372 442 384 442 H596 Q608 442 608 454 V484 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="388" y="468">ModelSamplingSD3</text>
+    <circle cx="370" cy="499" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="610" cy="499" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <rect x="382" y="517" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="370" y="580">予定をずらす（低ノイズ用）</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="386" y="504">model</text>
+    <text class="sock-out" x="594" y="504" fill="#6941c6">MODEL</text>
+    <text class="w-name" x="396" y="534">shift</text>
+    <text class="w-value w-changed" x="584" y="534">5.0</text>
+    <rect x="548" y="427" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="575" y="444">専用</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-pos" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="7" data-node-title="CLIP Text Encode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="370" y="620" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M372 664 V634 Q372 622 384 622 H596 Q608 622 608 634 V664 Z" fill="#e9eef5"/>
+    <text class="base-title" x="388" y="648">CLIP Text Encode</text>
+    <circle cx="370" cy="679" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="610" cy="679" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="382" y="697" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="386" y="684">clip</text>
+    <text class="sock-out" x="594" y="684" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="396" y="714">text</text>
+    <text class="w-value" x="584" y="714">a red fox sitting…</text>
+    <text class="caption" x="370" y="758">ポジティブ</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-neg" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="8" data-node-title="CLIP Text Encode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="370" y="800" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M372 844 V814 Q372 802 384 802 H596 Q608 802 608 814 V844 Z" fill="#e9eef5"/>
+    <text class="base-title" x="388" y="828">CLIP Text Encode</text>
+    <circle cx="370" cy="859" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="610" cy="859" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="382" y="877" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="386" y="864">clip</text>
+    <text class="sock-out" x="594" y="864" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="396" y="894">text</text>
+    <text class="w-value w-changed" x="584" y="894">色調艳丽，过曝…</text>
+    <text class="caption" x="370" y="938">ネガティブ</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="EmptyHunyuanLatentVideo：81 コマぶんの白紙の潜在動画（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-empty" data-slug="model-families" data-section="model-family" data-flow-order="9" data-node-title="EmptyHunyuanLatentVideo" data-node-sub="81 コマぶんの白紙の潜在動画">
+    <rect class="node node-new" x="370" y="980" width="240" height="208" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M372 1024 V994 Q372 982 384 982 H596 Q608 982 608 994 V1024 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="388" y="1008">EmptyHunyuanLatentVideo</text>
+    <circle cx="610" cy="1039" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="382" y="1057" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="382" y="1087" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="382" y="1117" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="382" y="1147" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="370" y="1210">81 コマぶんの白紙の潜在動画</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="594" y="1044" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="396" y="1074">width</text>
+    <text class="w-value w-changed" x="584" y="1074">640</text>
+    <text class="w-name" x="396" y="1104">height</text>
+    <text class="w-value w-changed" x="584" y="1104">640</text>
+    <text class="w-name" x="396" y="1134">length</text>
+    <text class="w-value w-changed" x="584" y="1134">81</text>
+    <text class="w-name" x="396" y="1164">batch_size</text>
+    <text class="w-value" x="584" y="1164">1</text>
+    <rect x="548" y="967" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="575" y="984">専用</text>
+  </g>
+  <a class="node-link" href="/topics/ksampler" aria-label="KSampler (Advanced)：1 段目：高ノイズ用で 0〜10 歩（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-k1" data-slug="ksampler" data-section="sampler" data-flow-order="10" data-node-title="KSampler (Advanced)" data-node-sub="1 段目：高ノイズ用で 0〜10 歩">
+    <rect class="node node-new" x="740" y="260" width="320" height="418" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M742 304 V274 Q742 262 754 262 H1046 Q1058 262 1058 274 V304 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="758" y="288">KSampler (Advanced)</text>
+    <circle cx="740" cy="319" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="740" cy="349" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="740" cy="379" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="740" cy="409" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1060" cy="319" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="752" y="427" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="457" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="487" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="517" width="296" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="752" y="547" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="577" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="607" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="752" y="637" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="740" y="700">1 段目：高ノイズ用で 0〜10 歩</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="756" y="324">model</text>
+    <text class="sock" x="756" y="354">positive</text>
+    <text class="sock" x="756" y="384">negative</text>
+    <text class="sock" x="756" y="414">latent_image</text>
+    <text class="sock-out" x="1044" y="324" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="766" y="444">add_noise</text>
+    <text class="w-value w-changed" x="1034" y="444">enable</text>
+    <text class="w-name" x="766" y="474">steps</text>
+    <text class="w-value w-changed" x="1034" y="474">20</text>
+    <text class="w-name" x="766" y="504">cfg</text>
+    <text class="w-value w-changed" x="1034" y="504">3.5</text>
+    <text class="w-name" x="766" y="534">sampler_name</text>
+    <text class="w-value" x="1034" y="534">euler</text>
+    <text class="w-name" x="766" y="564">scheduler</text>
+    <text class="w-value w-changed" x="1034" y="564">simple</text>
+    <text class="w-name" x="766" y="594">start_at_step</text>
+    <text class="w-value w-changed" x="1034" y="594">0</text>
+    <text class="w-name" x="766" y="624">end_at_step</text>
+    <text class="w-value w-changed" x="1034" y="624">10</text>
+    <text class="w-name" x="766" y="654">return_with_leftover_noise</text>
+    <text class="w-value w-changed" x="1034" y="654">enable</text>
+    <rect x="998" y="247" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1025" y="264">専用</text>
+  </g>
+  <a class="node-link" href="/topics/ksampler" aria-label="KSampler (Advanced)：2 段目：低ノイズ用で 10 歩〜最後（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-k2" data-slug="ksampler" data-section="sampler" data-flow-order="11" data-node-title="KSampler (Advanced)" data-node-sub="2 段目：低ノイズ用で 10 歩〜最後">
+    <rect class="node node-new" x="1160" y="170" width="320" height="418" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M1162 214 V184 Q1162 172 1174 172 H1466 Q1478 172 1478 184 V214 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="1178" y="198">KSampler (Advanced)</text>
+    <circle cx="1160" cy="229" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1160" cy="259" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1160" cy="289" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1160" cy="319" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="229" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1172" y="337" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1172" y="367" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1172" y="397" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1172" y="427" width="296" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1172" y="457" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1172" y="487" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1172" y="517" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1172" y="547" width="296" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="1160" y="610">2 段目：低ノイズ用で 10 歩〜最後</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1176" y="234">model</text>
+    <text class="sock" x="1176" y="264">positive</text>
+    <text class="sock" x="1176" y="294">negative</text>
+    <text class="sock" x="1176" y="324">latent_image</text>
+    <text class="sock-out" x="1464" y="234" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="1186" y="354">add_noise</text>
+    <text class="w-value w-changed" x="1454" y="354">disable</text>
+    <text class="w-name" x="1186" y="384">steps</text>
+    <text class="w-value w-changed" x="1454" y="384">20</text>
+    <text class="w-name" x="1186" y="414">cfg</text>
+    <text class="w-value w-changed" x="1454" y="414">3.5</text>
+    <text class="w-name" x="1186" y="444">sampler_name</text>
+    <text class="w-value" x="1454" y="444">euler</text>
+    <text class="w-name" x="1186" y="474">scheduler</text>
+    <text class="w-value w-changed" x="1454" y="474">simple</text>
+    <text class="w-name" x="1186" y="504">start_at_step</text>
+    <text class="w-value w-changed" x="1454" y="504">10</text>
+    <text class="w-name" x="1186" y="534">end_at_step</text>
+    <text class="w-value w-changed" x="1454" y="534">10000</text>
+    <text class="w-name" x="1186" y="564">return_with_leftover_noise</text>
+    <text class="w-value w-changed" x="1454" y="564">disable</text>
+    <rect x="1418" y="157" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1445" y="174">専用</text>
+  </g>
+  <a class="node-link" href="/topics/vae-decode" aria-label="VAE Decode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-decode" data-slug="vae-decode" data-section="output" data-flow-order="12" data-node-title="VAE Decode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="1240" y="710" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M1242 754 V724 Q1242 712 1254 712 H1466 Q1478 712 1478 724 V754 Z" fill="#e9eef5"/>
+    <text class="base-title" x="1258" y="738">VAE Decode</text>
+    <circle cx="1240" cy="769" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1240" cy="799" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="769" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1256" y="774">samples</text>
+    <text class="sock" x="1256" y="804">vae</text>
+    <text class="sock-out" x="1464" y="774" fill="#1665a8">IMAGE</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="Create Video：コマの並びを動画にまとめる（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-create" data-slug="model-families" data-section="model-family" data-flow-order="13" data-node-title="Create Video" data-node-sub="コマの並びを動画にまとめる">
+    <rect class="node node-new" x="1240" y="890" width="240" height="118" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M1242 934 V904 Q1242 892 1254 892 H1466 Q1478 892 1478 904 V934 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="1258" y="918">Create Video</text>
+    <circle cx="1240" cy="949" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1480" cy="949" r="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1252" y="967" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="1240" y="1030">コマの並びを動画にまとめる</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1256" y="954">images</text>
+    <text class="sock-out" x="1464" y="954" fill="#1d4ed8">VIDEO</text>
+    <text class="w-name" x="1266" y="984">fps</text>
+    <text class="w-value w-changed" x="1454" y="984">16</text>
+    <rect x="1418" y="877" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1445" y="894">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="Save Video：mp4 などで保存する（解説を開く）" tabindex="0"
+     data-node-id="family-wan-t2v-savevideo" data-slug="model-families" data-section="model-family" data-flow-order="14" data-node-title="Save Video" data-node-sub="mp4 などで保存する">
+    <rect class="node node-new" x="1240" y="1090" width="270" height="178" rx="14" fill="#ffffff" stroke="#0f766e"/>
+    <path class="head" d="M1242 1134 V1104 Q1242 1092 1254 1092 H1496 Q1508 1092 1508 1104 V1134 Z" fill="#e4f2f0"/>
+    <text class="node-title" x="1258" y="1118">Save Video</text>
+    <circle cx="1240" cy="1149" r="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1252" y="1167" width="246" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1252" y="1197" width="246" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1252" y="1227" width="246" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="1240" y="1290">mp4 などで保存する</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1256" y="1154">video</text>
+    <text class="w-name" x="1266" y="1184">filename_prefix</text>
+    <text class="w-value w-changed" x="1484" y="1184">video/ComfyUI</text>
+    <text class="w-name" x="1266" y="1214">format</text>
+    <text class="w-value w-changed" x="1484" y="1214">auto</text>
+    <text class="w-name" x="1266" y="1244">codec</text>
+    <text class="w-value w-changed" x="1484" y="1244">auto</text>
+    <rect x="1448" y="1077" width="54" height="24" rx="12" fill="#0f766e"/>
+    <text class="badge" x="1475" y="1094">専用</text>
+  </g>
+
+  <!-- 線。色はデータ型。終点は箱の辺の 5px 手前 -->
+  <path class="arrow t-model" d="M280 319 H365"/>
+  <path class="arrow t-model" d="M280 499 H365"/>
+  <path class="arrow t-clip" d="M280 679 H365"/>
+  <path class="arrow t-clip" d="M280 679 H300 V859 H365"/>
+  <path class="arrow t-model" d="M610 319 H735"/>
+  <path class="arrow t-cond" d="M610 679 H655 V349 H735"/>
+  <path class="arrow t-cond" d="M610 859 H670 V379 H735"/>
+  <path class="arrow t-latent" d="M610 1039 H685 V409 H735"/>
+  <path class="arrow t-model" d="M610 499 H620 V120 H1100 V229 H1155"/>
+  <path class="arrow t-cond" d="M610 679 H628 V132 H1086 V259 H1155"/>
+  <path class="arrow t-cond" d="M610 859 H636 V144 H1072 V289 H1155"/>
+  <path class="arrow t-latent" d="M1060 319 H1155"/>
+  <path class="arrow t-latent" d="M1480 229 H1545 V670 H1170 V769 H1235"/>
+  <path class="arrow t-vae" d="M280 889 H312 V1310 H1110 V799 H1235"/>
+  <path class="arrow t-image" d="M1480 769 H1560 V850 H1180 V949 H1235"/>
+  <path class="arrow t-video" d="M1480 949 H1575 V1054 H1180 V1149 H1235"/>
+
+  <!-- 凡例 -->
+  <rect x="60" y="1344" width="1500" height="44" rx="10" fill="#e6edf6"/>
+  <text class="small" x="80" y="1362">線の色＝データ型：</text>
+  <text class="type" x="216" y="1362" fill="#6941c6">MODEL</text>
+  <text class="type" x="274" y="1362" fill="#8a6d00">CLIP</text>
+  <text class="type" x="324" y="1362" fill="#b42318">VAE</text>
+  <text class="type" x="366" y="1362" fill="#b45309">CONDITIONING</text>
+  <text class="type" x="480" y="1362" fill="#a3238e">LATENT</text>
+  <text class="type" x="546" y="1362" fill="#1665a8">IMAGE</text>
+  <text class="type" x="604" y="1362" fill="#1d4ed8">VIDEO</text>
+  <text class="small" x="672" y="1362">／ 左から右へ読みます</text>
+  <rect x="80" y="1370" width="34" height="12" rx="4" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text class="small" x="122" y="1381">色の枠と「専用」＝この系統で使うノード</text>
+  <rect x="440" y="1370" width="34" height="12" rx="4" fill="#f7f9fc" stroke="#a9b7c8" stroke-width="2"/>
+  <text class="small" x="482" y="1381">灰色＝基本ワークフローと同じノード</text>
+  <rect x="760" y="1370" width="34" height="12" rx="4" fill="#fff1c9" stroke="#e0a83a"/>
+  <text class="small" x="802" y="1381">黄色の欄＝基本ワークフローから値を変えるウィジェット</text>
+</svg>

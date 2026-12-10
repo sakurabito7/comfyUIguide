@@ -1,0 +1,273 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="family-qwen-image-flow"
+     width="1840" height="980" viewBox="0 0 1840 980"
+     aria-labelledby="family-qwen-image-flow-title family-qwen-image-flow-desc">
+  <title id="family-qwen-image-flow-title">Qwen-Image のワークフロー</title>
+  <desc id="family-qwen-image-flow-desc">Qwen-Image の代表的なワークフロー（公式テンプレート Qwen-Image Text to Image）。左から右へ読みます。Load Diffusion Model で qwen_image を、Load CLIP（type は qwen_image）で Qwen2.5-VL を、Load VAE で qwen_image_vae を読みます。MODEL は ModelSamplingAuraFlow（shift 3.1）を通してから KSampler へ入れます。ネガティブは空の CLIP Text Encode、白紙の潜在画像は EmptySD3LatentImage の 1328 × 1328、KSampler は steps 20・cfg 4.0・euler・simple です。</desc>
+
+  <defs>
+    <linearGradient id="family-qwen-image-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#eff2f7"/>
+    </linearGradient>
+    <filter id="family-qwen-image-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#213555" flood-opacity=".13"/>
+    </filter>
+    <marker id="family-qwen-image-arrow-model" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6941c6"/></marker>
+    <marker id="family-qwen-image-arrow-clip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a6d00"/></marker>
+    <marker id="family-qwen-image-arrow-vae" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b42318"/></marker>
+    <marker id="family-qwen-image-arrow-cond" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/></marker>
+    <marker id="family-qwen-image-arrow-latent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a3238e"/></marker>
+    <marker id="family-qwen-image-arrow-image" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1665a8"/></marker>
+    <style>
+      #family-qwen-image-flow .title{font:700 38px system-ui,sans-serif;fill:#14243c}
+      #family-qwen-image-flow .subtitle{font:500 17px system-ui,sans-serif;fill:#52647c}
+      #family-qwen-image-flow .node-title{font:700 17px system-ui,sans-serif;fill:#172840}
+      #family-qwen-image-flow .base-title{font:700 17px system-ui,sans-serif;fill:#52647c}
+      #family-qwen-image-flow .node-sub{font:700 13px system-ui,sans-serif;fill:#a15c16}
+      #family-qwen-image-flow .caption{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #family-qwen-image-flow .badge{font:700 13px system-ui,sans-serif;fill:#ffffff;text-anchor:middle}
+      #family-qwen-image-flow .sock{font:600 13px ui-monospace,Menlo,Consolas,monospace;fill:#33465e}
+      #family-qwen-image-flow .sock-out{font:700 13px ui-monospace,Menlo,Consolas,monospace;text-anchor:end}
+      #family-qwen-image-flow .w-name{font:500 13px ui-monospace,Menlo,Consolas,monospace;fill:#52647c}
+      #family-qwen-image-flow .w-value{font:700 13px ui-monospace,Menlo,Consolas,monospace;fill:#172840;text-anchor:end}
+      #family-qwen-image-flow .w-changed{fill:#8a4b00}
+      #family-qwen-image-flow .small{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #family-qwen-image-flow .type{font:700 13px ui-monospace,Menlo,Consolas,monospace}
+      #family-qwen-image-flow .arrow{fill:none;stroke-width:2.5}
+      #family-qwen-image-flow .t-model{stroke:#6941c6;marker-end:url(#family-qwen-image-arrow-model)}
+      #family-qwen-image-flow .t-clip{stroke:#8a6d00;marker-end:url(#family-qwen-image-arrow-clip)}
+      #family-qwen-image-flow .t-vae{stroke:#b42318;marker-end:url(#family-qwen-image-arrow-vae)}
+      #family-qwen-image-flow .t-cond{stroke:#b45309;marker-end:url(#family-qwen-image-arrow-cond)}
+      #family-qwen-image-flow .t-latent{stroke:#a3238e;marker-end:url(#family-qwen-image-arrow-latent)}
+      #family-qwen-image-flow .t-image{stroke:#1665a8;marker-end:url(#family-qwen-image-arrow-image)}
+      #family-qwen-image-flow .node{filter:url(#family-qwen-image-shadow);stroke-width:2;transition:stroke .15s,stroke-width .15s}
+      #family-qwen-image-flow .node-new{stroke-width:3}
+      #family-qwen-image-flow .node-link{cursor:pointer}
+      #family-qwen-image-flow .node-link:hover .node,
+      #family-qwen-image-flow .node-link:focus .node,
+      #family-qwen-image-flow .node-link:focus-visible .node{stroke:#0f62fe;stroke-width:4}
+      #family-qwen-image-flow .node-link:focus{outline:none}
+      #family-qwen-image-flow .node-link.is-active .node{stroke:#0f62fe;stroke-width:5}
+      @media (prefers-reduced-motion: reduce){ #family-qwen-image-flow .node{transition:none} }
+    </style>
+  </defs>
+
+  <rect width="1840" height="980" fill="url(#family-qwen-image-bg)"/>
+  <text class="title" x="60" y="62">Qwen-Image のワークフロー</text>
+  <text class="subtitle" x="60" y="94">FLUX と同じく部品ごとに読み、MODEL の後ろに ModelSamplingAuraFlow を挟みます。標準の大きさは 1328 × 1328 です。</text>
+
+  <a class="node-link" href="/topics/model-folders" aria-label="Load Diffusion Model：拡散モデルだけを読む（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-unet" data-slug="model-folders" data-section="loader" data-flow-order="1" data-node-title="Load Diffusion Model" data-node-sub="拡散モデルだけを読む">
+    <rect class="node node-new" x="60" y="140" width="240" height="118" rx="14" fill="#ffffff" stroke="#a15c16"/>
+    <path class="head" d="M62 184 V154 Q62 142 74 142 H286 Q298 142 298 154 V184 Z" fill="#fbefe0"/>
+    <text class="node-title" x="78" y="168">Load Diffusion Model</text>
+    <circle cx="300" cy="199" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <rect x="72" y="217" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="60" y="280">拡散モデルだけを読む</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="284" y="204" fill="#6941c6">MODEL</text>
+    <text class="w-name" x="86" y="234">unet_name</text>
+    <text class="w-value w-changed" x="274" y="234">qwen_image_fp8…</text>
+    <rect x="238" y="127" width="54" height="24" rx="12" fill="#a15c16"/>
+    <text class="badge" x="265" y="144">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-folders" aria-label="Load CLIP：テキストエンコーダーを読む（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-clip" data-slug="model-folders" data-section="loader" data-flow-order="2" data-node-title="Load CLIP" data-node-sub="テキストエンコーダーを読む">
+    <rect class="node node-new" x="60" y="320" width="240" height="148" rx="14" fill="#ffffff" stroke="#a15c16"/>
+    <path class="head" d="M62 364 V334 Q62 322 74 322 H286 Q298 322 298 334 V364 Z" fill="#fbefe0"/>
+    <text class="node-title" x="78" y="348">Load CLIP</text>
+    <circle cx="300" cy="379" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <rect x="72" y="397" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="72" y="427" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="60" y="490">テキストエンコーダーを読む</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="284" y="384" fill="#8a6d00">CLIP</text>
+    <text class="w-name" x="86" y="414">clip_name</text>
+    <text class="w-value w-changed" x="274" y="414">qwen_2.5_vl_7b…</text>
+    <text class="w-name" x="86" y="444">type</text>
+    <text class="w-value w-changed" x="274" y="444">qwen_image</text>
+    <rect x="238" y="307" width="54" height="24" rx="12" fill="#a15c16"/>
+    <text class="badge" x="265" y="324">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-folders" aria-label="Load VAE：VAE だけを読む（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-vae" data-slug="model-folders" data-section="loader" data-flow-order="3" data-node-title="Load VAE" data-node-sub="VAE だけを読む">
+    <rect class="node node-new" x="60" y="560" width="240" height="118" rx="14" fill="#ffffff" stroke="#a15c16"/>
+    <path class="head" d="M62 604 V574 Q62 562 74 562 H286 Q298 562 298 574 V604 Z" fill="#fbefe0"/>
+    <text class="node-title" x="78" y="588">Load VAE</text>
+    <circle cx="300" cy="619" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <rect x="72" y="637" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="60" y="700">VAE だけを読む</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="284" y="624" fill="#b42318">VAE</text>
+    <text class="w-name" x="86" y="654">vae_name</text>
+    <text class="w-value w-changed" x="274" y="654">qwen_image_vae</text>
+    <rect x="238" y="547" width="54" height="24" rx="12" fill="#a15c16"/>
+    <text class="badge" x="265" y="564">専用</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="ModelSamplingAuraFlow：ノイズの減らし方の予定をずらす（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-ms" data-slug="model-families" data-section="model-family" data-flow-order="4" data-node-title="ModelSamplingAuraFlow" data-node-sub="ノイズの減らし方の予定をずらす">
+    <rect class="node node-new" x="410" y="140" width="240" height="118" rx="14" fill="#ffffff" stroke="#a15c16"/>
+    <path class="head" d="M412 184 V154 Q412 142 424 142 H636 Q648 142 648 154 V184 Z" fill="#fbefe0"/>
+    <text class="node-title" x="428" y="168">ModelSamplingAuraFlow</text>
+    <circle cx="410" cy="199" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="650" cy="199" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <rect x="422" y="217" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <text class="node-sub" x="410" y="280">ノイズの減らし方の予定をずらす</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="426" y="204">model</text>
+    <text class="sock-out" x="634" y="204" fill="#6941c6">MODEL</text>
+    <text class="w-name" x="436" y="234">shift</text>
+    <text class="w-value w-changed" x="624" y="234">3.1</text>
+    <rect x="588" y="127" width="54" height="24" rx="12" fill="#a15c16"/>
+    <text class="badge" x="615" y="144">専用</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-pos" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="5" data-node-title="CLIP Text Encode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="410" y="320" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M412 364 V334 Q412 322 424 322 H636 Q648 322 648 334 V364 Z" fill="#e9eef5"/>
+    <text class="base-title" x="428" y="348">CLIP Text Encode</text>
+    <circle cx="410" cy="379" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="650" cy="379" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="422" y="397" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="426" y="384">clip</text>
+    <text class="sock-out" x="634" y="384" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="436" y="414">text</text>
+    <text class="w-value" x="624" y="414">a red fox sitting…</text>
+    <text class="caption" x="410" y="458">ポジティブ</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-neg" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="6" data-node-title="CLIP Text Encode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="410" y="500" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M412 544 V514 Q412 502 424 502 H636 Q648 502 648 514 V544 Z" fill="#e9eef5"/>
+    <text class="base-title" x="428" y="528">CLIP Text Encode</text>
+    <circle cx="410" cy="559" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="650" cy="559" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="422" y="577" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="426" y="564">clip</text>
+    <text class="sock-out" x="634" y="564" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="436" y="594">text</text>
+    <text class="w-value w-changed" x="624" y="594">（空）</text>
+    <text class="caption" x="410" y="638">ネガティブ</text>
+  </g>
+  <a class="node-link" href="/topics/model-families" aria-label="EmptySD3LatentImage：16 チャンネルの白紙の潜在画像（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-empty" data-slug="model-families" data-section="model-family" data-flow-order="7" data-node-title="EmptySD3LatentImage" data-node-sub="16 チャンネルの白紙の潜在画像">
+    <rect class="node node-new" x="770" y="600" width="240" height="178" rx="14" fill="#ffffff" stroke="#a15c16"/>
+    <path class="head" d="M772 644 V614 Q772 602 784 602 H996 Q1008 602 1008 614 V644 Z" fill="#fbefe0"/>
+    <text class="node-title" x="788" y="628">EmptySD3LatentImage</text>
+    <circle cx="1010" cy="659" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="782" y="677" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="782" y="707" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="782" y="737" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <text class="node-sub" x="770" y="800">16 チャンネルの白紙の潜在画像</text>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="994" y="664" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="796" y="694">width</text>
+    <text class="w-value w-changed" x="984" y="694">1328</text>
+    <text class="w-name" x="796" y="724">height</text>
+    <text class="w-value w-changed" x="984" y="724">1328</text>
+    <text class="w-name" x="796" y="754">batch_size</text>
+    <text class="w-value" x="984" y="754">1</text>
+    <rect x="948" y="587" width="54" height="24" rx="12" fill="#a15c16"/>
+    <text class="badge" x="975" y="604">専用</text>
+  </g>
+  <a class="node-link" href="/topics/ksampler" aria-label="KSampler：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-ks" data-slug="ksampler" data-section="sampler" data-flow-order="8" data-node-title="KSampler" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="1130" y="240" width="260" height="358" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M1132 284 V254 Q1132 242 1144 242 H1376 Q1388 242 1388 254 V284 Z" fill="#e9eef5"/>
+    <text class="base-title" x="1148" y="268">KSampler</text>
+    <circle cx="1130" cy="299" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1130" cy="329" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1130" cy="359" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1130" cy="389" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1390" cy="299" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1142" y="407" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1142" y="437" width="236" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1142" y="467" width="236" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1142" y="497" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="1142" y="527" width="236" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="1142" y="557" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1146" y="304">model</text>
+    <text class="sock" x="1146" y="334">positive</text>
+    <text class="sock" x="1146" y="364">negative</text>
+    <text class="sock" x="1146" y="394">latent_image</text>
+    <text class="sock-out" x="1374" y="304" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="1156" y="424">seed</text>
+    <text class="w-value" x="1364" y="424">42</text>
+    <text class="w-name" x="1156" y="454">steps</text>
+    <text class="w-value w-changed" x="1364" y="454">20</text>
+    <text class="w-name" x="1156" y="484">cfg</text>
+    <text class="w-value w-changed" x="1364" y="484">4.0</text>
+    <text class="w-name" x="1156" y="514">sampler_name</text>
+    <text class="w-value" x="1364" y="514">euler</text>
+    <text class="w-name" x="1156" y="544">scheduler</text>
+    <text class="w-value w-changed" x="1364" y="544">simple</text>
+    <text class="w-name" x="1156" y="574">denoise</text>
+    <text class="w-value" x="1364" y="574">1.00</text>
+  </g>
+  <a class="node-link" href="/topics/vae-decode" aria-label="VAE Decode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-decode" data-slug="vae-decode" data-section="output" data-flow-order="9" data-node-title="VAE Decode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="1530" y="240" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M1532 284 V254 Q1532 242 1544 242 H1756 Q1768 242 1768 254 V284 Z" fill="#e9eef5"/>
+    <text class="base-title" x="1548" y="268">VAE Decode</text>
+    <circle cx="1530" cy="299" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1530" cy="329" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1770" cy="299" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1546" y="304">samples</text>
+    <text class="sock" x="1546" y="334">vae</text>
+    <text class="sock-out" x="1754" y="304" fill="#1665a8">IMAGE</text>
+  </g>
+  <a class="node-link" href="/topics/save-and-preview" aria-label="Save Image：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-qwen-image-save" data-slug="save-and-preview" data-section="output" data-flow-order="10" data-node-title="Save Image" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="1530" y="460" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M1532 504 V474 Q1532 462 1544 462 H1756 Q1768 462 1768 474 V504 Z" fill="#e9eef5"/>
+    <text class="base-title" x="1548" y="488">Save Image</text>
+    <circle cx="1530" cy="519" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1542" y="537" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1546" y="524">images</text>
+    <text class="w-name" x="1556" y="554">filename_prefix</text>
+    <text class="w-value" x="1744" y="554">ComfyUI</text>
+  </g>
+
+  <!-- 線。色はデータ型。終点は箱の辺の 5px 手前 -->
+  <path class="arrow t-model" d="M300 199 H405"/>
+  <path class="arrow t-clip" d="M300 379 H405"/>
+  <path class="arrow t-clip" d="M300 379 H350 V559 H405"/>
+  <path class="arrow t-cond" d="M650 559 H1056 V359 H1125"/>
+  <path class="arrow t-model" d="M650 199 H1060 V299 H1125"/>
+  <path class="arrow t-cond" d="M650 379 H1040 V329 H1125"/>
+  <path class="arrow t-latent" d="M1010 659 H1072 V389 H1125"/>
+  <path class="arrow t-latent" d="M1390 299 H1525"/>
+  <path class="arrow t-vae" d="M300 619 H330 V880 H1440 V329 H1525"/>
+  <path class="arrow t-image" d="M1770 299 H1805 V430 H1460 V519 H1525"/>
+
+  <!-- 凡例 -->
+  <rect x="60" y="924" width="1720" height="44" rx="10" fill="#e6edf6"/>
+  <text class="small" x="80" y="942">線の色＝データ型：</text>
+  <text class="type" x="216" y="942" fill="#6941c6">MODEL</text>
+  <text class="type" x="274" y="942" fill="#8a6d00">CLIP</text>
+  <text class="type" x="324" y="942" fill="#b42318">VAE</text>
+  <text class="type" x="366" y="942" fill="#b45309">CONDITIONING</text>
+  <text class="type" x="480" y="942" fill="#a3238e">LATENT</text>
+  <text class="type" x="546" y="942" fill="#1665a8">IMAGE</text>
+  <text class="small" x="614" y="942">／ 左から右へ読みます</text>
+  <rect x="80" y="950" width="34" height="12" rx="4" fill="#ffffff" stroke="#a15c16" stroke-width="2"/>
+  <text class="small" x="122" y="961">色の枠と「専用」＝この系統で使うノード</text>
+  <rect x="440" y="950" width="34" height="12" rx="4" fill="#f7f9fc" stroke="#a9b7c8" stroke-width="2"/>
+  <text class="small" x="482" y="961">灰色＝基本ワークフローと同じノード</text>
+  <rect x="760" y="950" width="34" height="12" rx="4" fill="#fff1c9" stroke="#e0a83a"/>
+  <text class="small" x="802" y="961">黄色の欄＝基本ワークフローから値を変えるウィジェット</text>
+</svg>

@@ -19,6 +19,7 @@ export function SiteHeader() {
           <Link href="/engine">仕組み</Link>
           <Link href="/sampling">サンプリング</Link>
           <Link href="/recipes">応用</Link>
+          <Link href="/families">系統別ワークフロー</Link>
           <Link href="/external">外部サイト</Link>
           <Link href="/types">データ型</Link>
           <Link href="/practice">接続練習</Link>

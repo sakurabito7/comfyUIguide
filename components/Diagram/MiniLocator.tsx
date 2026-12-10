@@ -1,8 +1,12 @@
-import Link from 'next/link';
-import { getDiagram, getDiagramIdsForSlug, getNodesBySlug } from '@/lib/diagram';
-import { getDiagramMeta } from '@/data/diagrams';
-import { SECTION_CATEGORY, type Section } from '@/lib/schema';
-import styles from './MiniLocator.module.css';
+import Link from "next/link";
+import {
+  getDiagram,
+  getDiagramIdsForSlug,
+  getNodesBySlug,
+} from "@/lib/diagram";
+import { getDiagramMeta } from "@/data/diagrams";
+import { SECTION_CATEGORY, type Section } from "@/lib/schema";
+import styles from "./MiniLocator.module.css";
 
 /** 小地図での現在位置の色。区分が属するカテゴリの色を使う */
 function sectionFill(section: Section): string {
@@ -25,7 +29,7 @@ function LocatorMap({
 
   const { viewBox } = diagram;
   const active = diagram.nodes.filter((node) => node.slug === slug);
-  const positions = active.map((node) => node.flowOrder).join(' / ');
+  const positions = active.map((node) => node.flowOrder).join(" / ");
   const diagramTitle = meta?.title ?? diagramId;
 
   return (
@@ -68,7 +72,7 @@ function LocatorMap({
               width={node.bbox.width}
               height={node.bbox.height}
               rx={node.bbox.rx}
-              fill={isActive ? sectionFill(node.section) : 'var(--c-border)'}
+              fill={isActive ? sectionFill(node.section) : "var(--c-border)"}
               opacity={isActive ? 1 : 0.5}
             />
           );
@@ -93,7 +97,9 @@ function LocatorMap({
  * 基本ワークフローの図の両方に出る）。その場合は図ごとに並べて表示する。
  */
 export function MiniLocator({ slug, title }: { slug: string; title: string }) {
-  const diagramIds = getDiagramIdsForSlug(slug);
+  const diagramIds = getDiagramIdsForSlug(slug).filter(
+    (diagramId) => getDiagramMeta(diagramId)?.locator !== false,
+  );
 
   if (diagramIds.length === 0) {
     return (
@@ -109,12 +115,22 @@ export function MiniLocator({ slug, title }: { slug: string; title: string }) {
   return (
     <div className={styles.wrapper} data-count={diagramIds.length}>
       {diagramIds.map((diagramId) => (
-        <LocatorMap key={diagramId} diagramId={diagramId} slug={slug} title={title} />
+        <LocatorMap
+          key={diagramId}
+          diagramId={diagramId}
+          slug={slug}
+          title={title}
+        />
       ))}
       {diagramIds.length > 1 ? (
         <p className={styles.multiNote}>
           この処理は {diagramIds.length} つの図に登場します（
-          {getNodesBySlug(slug).length} ブロック）。
+          {
+            getNodesBySlug(slug).filter((node) =>
+              diagramIds.includes(node.diagramId),
+            ).length
+          }{" "}
+          ブロック）。
         </p>
       ) : null}
     </div>

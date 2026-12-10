@@ -1,0 +1,217 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="family-sd15-flow"
+     width="1840" height="880" viewBox="0 0 1840 880"
+     aria-labelledby="family-sd15-flow-title family-sd15-flow-desc">
+  <title id="family-sd15-flow-title">Stable Diffusion 1.5 のワークフロー</title>
+  <desc id="family-sd15-flow-desc">Stable Diffusion 1.5 の代表的なワークフロー（ComfyUI に組み込みの既定のグラフ）。左から右へ読みます。Load Checkpoint の MODEL を KSampler へ、CLIP を 2 つの CLIP Text Encode へ、VAE を VAE Decode へつなぎます。基本ワークフローとの違いは、チェックポイントが v1-5-pruned-emaonly-fp16、Empty Latent Image が 512 × 512、KSampler が steps 20・cfg 8.0 であることです。</desc>
+
+  <defs>
+    <linearGradient id="family-sd15-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#eff2f7"/>
+    </linearGradient>
+    <filter id="family-sd15-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#213555" flood-opacity=".13"/>
+    </filter>
+    <marker id="family-sd15-arrow-model" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6941c6"/></marker>
+    <marker id="family-sd15-arrow-clip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a6d00"/></marker>
+    <marker id="family-sd15-arrow-vae" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b42318"/></marker>
+    <marker id="family-sd15-arrow-cond" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/></marker>
+    <marker id="family-sd15-arrow-latent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a3238e"/></marker>
+    <marker id="family-sd15-arrow-image" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1665a8"/></marker>
+    <style>
+      #family-sd15-flow .title{font:700 38px system-ui,sans-serif;fill:#14243c}
+      #family-sd15-flow .subtitle{font:500 17px system-ui,sans-serif;fill:#52647c}
+      #family-sd15-flow .node-title{font:700 17px system-ui,sans-serif;fill:#172840}
+      #family-sd15-flow .base-title{font:700 17px system-ui,sans-serif;fill:#52647c}
+      #family-sd15-flow .node-sub{font:700 13px system-ui,sans-serif;fill:#a15c16}
+      #family-sd15-flow .caption{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #family-sd15-flow .badge{font:700 13px system-ui,sans-serif;fill:#ffffff;text-anchor:middle}
+      #family-sd15-flow .sock{font:600 13px ui-monospace,Menlo,Consolas,monospace;fill:#33465e}
+      #family-sd15-flow .sock-out{font:700 13px ui-monospace,Menlo,Consolas,monospace;text-anchor:end}
+      #family-sd15-flow .w-name{font:500 13px ui-monospace,Menlo,Consolas,monospace;fill:#52647c}
+      #family-sd15-flow .w-value{font:700 13px ui-monospace,Menlo,Consolas,monospace;fill:#172840;text-anchor:end}
+      #family-sd15-flow .w-changed{fill:#8a4b00}
+      #family-sd15-flow .small{font:600 13px system-ui,sans-serif;fill:#52647c}
+      #family-sd15-flow .type{font:700 13px ui-monospace,Menlo,Consolas,monospace}
+      #family-sd15-flow .arrow{fill:none;stroke-width:2.5}
+      #family-sd15-flow .t-model{stroke:#6941c6;marker-end:url(#family-sd15-arrow-model)}
+      #family-sd15-flow .t-clip{stroke:#8a6d00;marker-end:url(#family-sd15-arrow-clip)}
+      #family-sd15-flow .t-vae{stroke:#b42318;marker-end:url(#family-sd15-arrow-vae)}
+      #family-sd15-flow .t-cond{stroke:#b45309;marker-end:url(#family-sd15-arrow-cond)}
+      #family-sd15-flow .t-latent{stroke:#a3238e;marker-end:url(#family-sd15-arrow-latent)}
+      #family-sd15-flow .t-image{stroke:#1665a8;marker-end:url(#family-sd15-arrow-image)}
+      #family-sd15-flow .node{filter:url(#family-sd15-shadow);stroke-width:2;transition:stroke .15s,stroke-width .15s}
+      #family-sd15-flow .node-new{stroke-width:3}
+      #family-sd15-flow .node-link{cursor:pointer}
+      #family-sd15-flow .node-link:hover .node,
+      #family-sd15-flow .node-link:focus .node,
+      #family-sd15-flow .node-link:focus-visible .node{stroke:#0f62fe;stroke-width:4}
+      #family-sd15-flow .node-link:focus{outline:none}
+      #family-sd15-flow .node-link.is-active .node{stroke:#0f62fe;stroke-width:5}
+      @media (prefers-reduced-motion: reduce){ #family-sd15-flow .node{transition:none} }
+    </style>
+  </defs>
+
+  <rect width="1840" height="880" fill="url(#family-sd15-bg)"/>
+  <text class="title" x="60" y="62">Stable Diffusion 1.5 のワークフロー</text>
+  <text class="subtitle" x="60" y="94">基本ワークフローと同じ 7 ノードです。チェックポイントを SD1.5 にし、画像の大きさを 512 × 512 にします。</text>
+
+  <a class="node-link" href="/topics/load-checkpoint" aria-label="Load Checkpoint：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-sd15-ckpt" data-slug="load-checkpoint" data-section="loader" data-flow-order="1" data-node-title="Load Checkpoint" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="60" y="240" width="240" height="178" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M62 284 V254 Q62 242 74 242 H286 Q298 242 298 254 V284 Z" fill="#e9eef5"/>
+    <text class="base-title" x="78" y="268">Load Checkpoint</text>
+    <circle cx="300" cy="299" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="300" cy="329" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="300" cy="359" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <rect x="72" y="377" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="284" y="304" fill="#6941c6">MODEL</text>
+    <text class="sock-out" x="284" y="334" fill="#8a6d00">CLIP</text>
+    <text class="sock-out" x="284" y="364" fill="#b42318">VAE</text>
+    <text class="w-name" x="86" y="394">ckpt_name</text>
+    <text class="w-value w-changed" x="274" y="394">v1-5-pruned…</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-sd15-pos" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="2" data-node-title="CLIP Text Encode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="410" y="148" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M412 192 V162 Q412 150 424 150 H636 Q648 150 648 162 V192 Z" fill="#e9eef5"/>
+    <text class="base-title" x="428" y="176">CLIP Text Encode</text>
+    <circle cx="410" cy="207" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="650" cy="207" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="422" y="225" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="426" y="212">clip</text>
+    <text class="sock-out" x="634" y="212" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="436" y="242">text</text>
+    <text class="w-value" x="624" y="242">a red fox sitting…</text>
+    <text class="caption" x="410" y="286">ポジティブ</text>
+  </g>
+  <a class="node-link" href="/topics/clip-text-encode" aria-label="CLIP Text Encode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-sd15-neg" data-slug="clip-text-encode" data-section="conditioning" data-flow-order="3" data-node-title="CLIP Text Encode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="410" y="340" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M412 384 V354 Q412 342 424 342 H636 Q648 342 648 354 V384 Z" fill="#e9eef5"/>
+    <text class="base-title" x="428" y="368">CLIP Text Encode</text>
+    <circle cx="410" cy="399" r="6" fill="#8a6d00" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="650" cy="399" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <rect x="422" y="417" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="426" y="404">clip</text>
+    <text class="sock-out" x="634" y="404" fill="#b45309">CONDITIONING</text>
+    <text class="w-name" x="436" y="434">text</text>
+    <text class="w-value" x="624" y="434">blurry, low quality…</text>
+    <text class="caption" x="410" y="478">ネガティブ</text>
+  </g>
+  <a class="node-link" href="/topics/empty-latent-image" aria-label="Empty Latent Image：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-sd15-empty" data-slug="empty-latent-image" data-section="latent" data-flow-order="4" data-node-title="Empty Latent Image" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="410" y="520" width="240" height="178" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M412 564 V534 Q412 522 424 522 H636 Q648 522 648 534 V564 Z" fill="#e9eef5"/>
+    <text class="base-title" x="428" y="548">Empty Latent Image</text>
+    <circle cx="650" cy="579" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="422" y="597" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="422" y="627" width="216" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="422" y="657" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock-out" x="634" y="584" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="436" y="614">width</text>
+    <text class="w-value w-changed" x="624" y="614">512</text>
+    <text class="w-name" x="436" y="644">height</text>
+    <text class="w-value w-changed" x="624" y="644">512</text>
+    <text class="w-name" x="436" y="674">batch_size</text>
+    <text class="w-value" x="624" y="674">1</text>
+  </g>
+  <a class="node-link" href="/topics/ksampler" aria-label="KSampler：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-sd15-ks" data-slug="ksampler" data-section="sampler" data-flow-order="5" data-node-title="KSampler" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="770" y="240" width="260" height="358" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M772 284 V254 Q772 242 784 242 H1016 Q1028 242 1028 254 V284 Z" fill="#e9eef5"/>
+    <text class="base-title" x="788" y="268">KSampler</text>
+    <circle cx="770" cy="299" r="6" fill="#6941c6" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="770" cy="329" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="770" cy="359" r="6" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="770" cy="389" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1030" cy="299" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <rect x="782" y="407" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="782" y="437" width="236" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="782" y="467" width="236" height="24" rx="12" fill="#fff1c9" stroke="#e0a83a"/>
+    <rect x="782" y="497" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="782" y="527" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+    <rect x="782" y="557" width="236" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="786" y="304">model</text>
+    <text class="sock" x="786" y="334">positive</text>
+    <text class="sock" x="786" y="364">negative</text>
+    <text class="sock" x="786" y="394">latent_image</text>
+    <text class="sock-out" x="1014" y="304" fill="#a3238e">LATENT</text>
+    <text class="w-name" x="796" y="424">seed</text>
+    <text class="w-value" x="1004" y="424">42</text>
+    <text class="w-name" x="796" y="454">steps</text>
+    <text class="w-value w-changed" x="1004" y="454">20</text>
+    <text class="w-name" x="796" y="484">cfg</text>
+    <text class="w-value w-changed" x="1004" y="484">8.0</text>
+    <text class="w-name" x="796" y="514">sampler_name</text>
+    <text class="w-value" x="1004" y="514">euler</text>
+    <text class="w-name" x="796" y="544">scheduler</text>
+    <text class="w-value" x="1004" y="544">normal</text>
+    <text class="w-name" x="796" y="574">denoise</text>
+    <text class="w-value" x="1004" y="574">1.00</text>
+  </g>
+  <a class="node-link" href="/topics/vae-decode" aria-label="VAE Decode：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-sd15-decode" data-slug="vae-decode" data-section="output" data-flow-order="6" data-node-title="VAE Decode" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="1130" y="240" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M1132 284 V254 Q1132 242 1144 242 H1356 Q1368 242 1368 254 V284 Z" fill="#e9eef5"/>
+    <text class="base-title" x="1148" y="268">VAE Decode</text>
+    <circle cx="1130" cy="299" r="6" fill="#a3238e" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1130" cy="329" r="6" fill="#b42318" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="1370" cy="299" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1146" y="304">samples</text>
+    <text class="sock" x="1146" y="334">vae</text>
+    <text class="sock-out" x="1354" y="304" fill="#1665a8">IMAGE</text>
+  </g>
+  <a class="node-link" href="/topics/save-and-preview" aria-label="Save Image：基本ワークフローと同じノード（解説を開く）" tabindex="0"
+     data-node-id="family-sd15-save" data-slug="save-and-preview" data-section="output" data-flow-order="7" data-node-title="Save Image" data-node-sub="基本ワークフローと同じノード">
+    <rect class="node node-base" x="1530" y="240" width="240" height="118" rx="14" fill="#f7f9fc" stroke="#a9b7c8"/>
+    <path class="head" d="M1532 284 V254 Q1532 242 1544 242 H1756 Q1768 242 1768 254 V284 Z" fill="#e9eef5"/>
+    <text class="base-title" x="1548" y="268">Save Image</text>
+    <circle cx="1530" cy="299" r="6" fill="#1665a8" stroke="#ffffff" stroke-width="2"/>
+    <rect x="1542" y="317" width="216" height="24" rx="12" fill="#f1f4f8" stroke="#d4dfeb"/>
+  </a>
+  <g class="node-deco" aria-hidden="true" pointer-events="none">
+    <text class="sock" x="1546" y="304">images</text>
+    <text class="w-name" x="1556" y="334">filename_prefix</text>
+    <text class="w-value" x="1744" y="334">ComfyUI</text>
+  </g>
+
+  <!-- 線。色はデータ型。終点は箱の辺の 5px 手前 -->
+  <path class="arrow t-model" d="M300 299 H765"/>
+  <path class="arrow t-clip" d="M300 329 H340 V207 H405"/>
+  <path class="arrow t-clip" d="M300 329 H352 V399 H405"/>
+  <path class="arrow t-vae" d="M300 359 H320 V780 H1070 V329 H1125"/>
+  <path class="arrow t-cond" d="M650 207 H700 V329 H765"/>
+  <path class="arrow t-cond" d="M650 399 H686 V359 H765"/>
+  <path class="arrow t-latent" d="M650 579 H714 V389 H765"/>
+  <path class="arrow t-latent" d="M1030 299 H1125"/>
+  <path class="arrow t-image" d="M1370 299 H1525"/>
+
+  <!-- 凡例 -->
+  <rect x="60" y="824" width="1720" height="44" rx="10" fill="#e6edf6"/>
+  <text class="small" x="80" y="842">線の色＝データ型：</text>
+  <text class="type" x="216" y="842" fill="#6941c6">MODEL</text>
+  <text class="type" x="274" y="842" fill="#8a6d00">CLIP</text>
+  <text class="type" x="324" y="842" fill="#b42318">VAE</text>
+  <text class="type" x="366" y="842" fill="#b45309">CONDITIONING</text>
+  <text class="type" x="480" y="842" fill="#a3238e">LATENT</text>
+  <text class="type" x="546" y="842" fill="#1665a8">IMAGE</text>
+  <text class="small" x="614" y="842">／ 左から右へ読みます</text>
+  <rect x="80" y="850" width="34" height="12" rx="4" fill="#ffffff" stroke="#a15c16" stroke-width="2"/>
+  <text class="small" x="122" y="861">色の枠と「専用」＝この系統で使うノード</text>
+  <rect x="440" y="850" width="34" height="12" rx="4" fill="#f7f9fc" stroke="#a9b7c8" stroke-width="2"/>
+  <text class="small" x="482" y="861">灰色＝基本ワークフローと同じノード</text>
+  <rect x="760" y="850" width="34" height="12" rx="4" fill="#fff1c9" stroke="#e0a83a"/>
+  <text class="small" x="802" y="861">黄色の欄＝基本ワークフローから値を変えるウィジェット</text>
+</svg>
